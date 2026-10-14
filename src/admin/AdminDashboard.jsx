@@ -119,7 +119,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     });
   };
 
-  const { content, updateSection } = useSiteContent();
+  const { content, updateSection, saveAllToFirebase, productsList, setProductsList } = useSiteContent();
 
   // Local form states for sections so admin can edit and click "Save Changes"
   const [headerForm, setHeaderForm] = useState(content.header || DEFAULT_SITE_CONTENT.header);
@@ -127,6 +127,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   const [aboutForm, setAboutForm] = useState(content.about || DEFAULT_SITE_CONTENT.about);
   const [contactForm, setContactForm] = useState(content.contact || DEFAULT_SITE_CONTENT.contact);
   const [footerForm, setFooterForm] = useState(content.footer || DEFAULT_SITE_CONTENT.footer);
+  const [isSavingToFirebase, setIsSavingToFirebase] = useState(false);
 
   // Sync with context updates
   useEffect(() => {
@@ -136,16 +137,6 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     if (content.contact) setContactForm(content.contact);
     if (content.footer) setFooterForm(content.footer);
   }, [content]);
-
-  // Live Products Catalog
-  const [productsList, setProductsList] = useState(() => {
-    try {
-      const saved = localStorage.getItem("atrab_custom_products");
-      return saved ? JSON.parse(saved) : PRODUCTS;
-    } catch {
-      return PRODUCTS;
-    }
-  });
 
   const [productSearch, setProductSearch] = useState("");
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -204,7 +195,6 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
       type: "danger",
       onConfirm: async () => {
         const updated = categories.filter((c) => c !== catToDelete);
-        setCategories(updated);
         await updateSection("categories", updated);
         notifySave(`Category "${catToDelete}" removed`);
       },
@@ -369,6 +359,37 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   const notifySave = (sectionName) => {
     setSaveToast(`${sectionName} successfully updated and synced across boutique!`);
     setTimeout(() => setSaveToast(""), 3500);
+  };
+
+  const handleSaveAllToFirebase = () => {
+    requestConfirmation({
+      title: "Publish Entire Boutique to Firebase",
+      message:
+        "This will push all boutique sections (Header, Hero, About Maison, Fragrance Categories, All Catalog Products, Contact & Ateliers, Footer & Socials) directly to individual Firebase collections. These updates will be immediately live for all customers. Proceed?",
+      confirmText: "Save To Firebase",
+      cancelText: "Cancel",
+      type: "save",
+      onConfirm: async () => {
+        setIsSavingToFirebase(true);
+        try {
+          await saveAllToFirebase({
+            header: headerForm,
+            hero: heroForm,
+            about: aboutForm,
+            contact: contactForm,
+            footer: footerForm,
+            categories: categories,
+            products: productsList,
+          });
+          notifySave("All boutique sections & products");
+        } catch (err) {
+          console.error("Firebase bulk save error:", err);
+          alert("Failed to save to Firebase: " + (err.message || err));
+        } finally {
+          setIsSavingToFirebase(false);
+        }
+      },
+    });
   };
 
   /* ---------------- Save Handlers with Confirmation ---------------- */
@@ -762,6 +783,20 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
         </div>
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={handleSaveAllToFirebase}
+            disabled={isSavingToFirebase}
+            className="px-2.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-300 text-black font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-amber-400/20 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+            title="Save To Firebase"
+          >
+            {isSavingToFirebase ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Cloud className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden xs:inline">Save</span>
+          </button>
+          <button
             onClick={handleViewStoreWithConfirmation}
             className="p-2 rounded-full bg-white/5 border border-white/10 text-white text-xs cursor-pointer hover:bg-white/10"
             title="View Store"
@@ -890,6 +925,25 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSaveAllToFirebase}
+              disabled={isSavingToFirebase}
+              className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-200 hover:from-amber-300 hover:to-amber-100 text-black font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-amber-400/20 cursor-pointer active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSavingToFirebase ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>Save To Firebase</span>
+                </>
+              )}
+            </button>
+
             <button
               onClick={handleViewStoreWithConfirmation}
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs uppercase tracking-wider font-mono transition-colors cursor-pointer"

@@ -9,35 +9,12 @@ import { useSiteContent } from "../context/SiteContentContext";
 
 export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
   const { cartCount } = useCart();
-  const { content } = useSiteContent();
+  const { content, productsList = PRODUCTS } = useSiteContent();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
-  const [productsList, setProductsList] = useState(() => {
-    try {
-      const saved = localStorage.getItem("atrab_custom_products");
-      return saved ? JSON.parse(saved) : PRODUCTS;
-    } catch {
-      return PRODUCTS;
-    }
-  });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-
-    const handleUpdate = () => {
-      try {
-        const saved = localStorage.getItem("atrab_custom_products");
-        if (saved) setProductsList(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    window.addEventListener("storage", handleUpdate);
-    window.addEventListener("atrab_products_updated", handleUpdate);
-    return () => {
-      window.removeEventListener("storage", handleUpdate);
-      window.removeEventListener("atrab_products_updated", handleUpdate);
-    };
   }, []);
 
   const configuredCategories = content?.categories || [

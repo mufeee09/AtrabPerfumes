@@ -142,9 +142,7 @@ service cloud.firestore {
      */
     match /products/{productId} {
       allow read: if true;
-      allow create: if isAuthenticated() && isValidProduct(request.resource.data);
-      allow update: if isAuthenticated() && isValidProduct(request.resource.data);
-      allow delete: if isAuthenticated();
+      allow write: if isAuthenticated();
     }
 
     /**
@@ -170,10 +168,40 @@ service cloud.firestore {
     }
 
     /**
-     * 5. site_content collection:
-     * Public read: anyone can read header, hero, about, contact, footer configuration.
+     * 5. Section collections: header, hero, about, contact, footer, categories, site_content
+     * Public read: anyone can read boutique styling and editorial content.
      * Write/Update/Delete: only authenticated admins.
      */
+    match /header/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /hero/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /about/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /contact/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /footer/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    match /categories/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
     match /site_content/{sectionId} {
       allow read: if true;
       allow write: if isAuthenticated();

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { db } from "../firebase/config";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, collection, getDocs, writeBatch } from "firebase/firestore";
+import { PRODUCTS } from "../data/products";
 
 export const DEFAULT_SITE_CONTENT = {
   header: {
@@ -151,6 +152,13 @@ export const DEFAULT_SITE_CONTENT = {
 
 const SiteContentContext = createContext(null);
 
+const sanitizeForFirestore = (data) => {
+  if (data === undefined) return null;
+  return JSON.parse(
+    JSON.stringify(data, (key, value) => (value === undefined ? null : value))
+  );
+};
+
 export function SiteContentProvider({ children }) {
   const [content, setContent] = useState(() => {
     try {
@@ -164,7 +172,16 @@ export function SiteContentProvider({ children }) {
     return DEFAULT_SITE_CONTENT;
   });
 
-  // Sync content with Firestore
+  const [productsList, setProductsList] = useState(() => {
+    try {
+      const saved = localStorage.getItem("atrab_custom_products");
+      return saved ? JSON.parse(saved) : PRODUCTS;
+    } catch {
+      return PRODUCTS;
+    }
+  });
+
+  // Sync content and products with Firestore
   useEffect(() => {
     let isMounted = true;
     async function fetchFromFirestore() {
@@ -173,9 +190,15 @@ export function SiteContentProvider({ children }) {
         const updates = {};
         let hasAnyUpdate = false;
 
+        // Fetch each section from dedicated collections (fallback to site_content)
         for (const sec of sections) {
-          const docRef = doc(db, "site_content", sec);
-          const docSnap = await getDoc(docRef);
+          // 1. Try separate collection (e.g. /header/content)
+          let docSnap = await getDoc(doc(db, sec, "content"));
+          if (!docSnap.exists()) {
+            // 2. Fallback to site_content/{sec}
+            docSnap = await getDoc(doc(db, "site_content", sec));
+          }
+
           if (docSnap.exists()) {
             const data = docSnap.data();
             updates[sec] = sec === "categories" && data.items ? data.items : data;
@@ -194,23 +217,48 @@ export function SiteContentProvider({ children }) {
             return merged;
           });
         }
+
+        // Fetch products collection from Firestore
+        const productsSnap = await getDocs(collection(db, "products"));
+        if (!productsSnap.empty && isMounted) {
+          const remoteProds = productsSnap.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          }));
+          if (remoteProds.length > 0) {
+            setProductsList(remoteProds);
+            try {
+              localStorage.setItem("atrab_custom_products", JSON.stringify(remoteProds));
+            } catch (e) {
+              console.warn(e);
+            }
+          }
+        }
       } catch (err) {
-        console.warn("Could not fetch remote site content:", err);
+        console.warn("Could not fetch remote site content or products:", err);
       }
     }
 
     fetchFromFirestore();
 
-    const handleSync = (e) => {
+    const handleContentSync = (e) => {
       if (e.detail) {
         setContent((prev) => ({ ...prev, ...e.detail }));
       }
     };
 
-    window.addEventListener("atrab_content_updated", handleSync);
+    const handleProductsSync = (e) => {
+      if (e.detail) {
+        setProductsList(e.detail);
+      }
+    };
+
+    window.addEventListener("atrab_content_updated", handleContentSync);
+    window.addEventListener("atrab_products_updated", handleProductsSync);
     return () => {
       isMounted = false;
-      window.removeEventListener("atrab_content_updated", handleSync);
+      window.removeEventListener("atrab_content_updated", handleContentSync);
+      window.removeEventListener("atrab_products_updated", handleProductsSync);
     };
   }, []);
 
@@ -236,15 +284,83 @@ export function SiteContentProvider({ children }) {
       console.error("Local storage error:", e);
     }
 
-    // Persist to Cloud Firestore
+    // Persist to Cloud Firestore: both dedicated collection and site_content
     try {
-      const docRef = doc(db, "site_content", sectionKey);
-      const dataToSave = Array.isArray(updated[sectionKey])
-        ? { items: updated[sectionKey] }
-        : updated[sectionKey];
-      await setDoc(docRef, dataToSave, { merge: true });
+      const dataToSave = sanitizeForFirestore(
+        Array.isArray(updated[sectionKey])
+          ? { items: updated[sectionKey] }
+          : updated[sectionKey]
+      );
+
+      await setDoc(doc(db, sectionKey, "content"), dataToSave, { merge: true });
+      await setDoc(doc(db, "site_content", sectionKey), dataToSave, { merge: true });
     } catch (err) {
       console.warn(`Could not persist ${sectionKey} to Firestore:`, err);
+    }
+  };
+
+  /**
+   * Save Entire Boutique to Firestore (Separate Collections for all sections + products)
+   */
+  const saveAllToFirebase = async (dataToSync) => {
+    const header = sanitizeForFirestore(dataToSync?.header || content.header);
+    const hero = sanitizeForFirestore(dataToSync?.hero || content.hero);
+    const about = sanitizeForFirestore(dataToSync?.about || content.about);
+    const contact = sanitizeForFirestore(dataToSync?.contact || content.contact);
+    const footer = sanitizeForFirestore(dataToSync?.footer || content.footer);
+    const categories = sanitizeForFirestore(dataToSync?.categories || content.categories || DEFAULT_SITE_CONTENT.categories);
+    const prods = dataToSync?.products || productsList;
+
+    const batch = writeBatch(db);
+
+    // 1. Dedicated Section Collections
+    batch.set(doc(db, "header", "content"), header, { merge: true });
+    batch.set(doc(db, "hero", "content"), hero, { merge: true });
+    batch.set(doc(db, "about", "content"), about, { merge: true });
+    batch.set(doc(db, "contact", "content"), contact, { merge: true });
+    batch.set(doc(db, "footer", "content"), footer, { merge: true });
+    batch.set(doc(db, "categories", "content"), { items: categories }, { merge: true });
+
+    // 2. Dual-save to site_content
+    batch.set(doc(db, "site_content", "header"), header, { merge: true });
+    batch.set(doc(db, "site_content", "hero"), hero, { merge: true });
+    batch.set(doc(db, "site_content", "about"), about, { merge: true });
+    batch.set(doc(db, "site_content", "contact"), contact, { merge: true });
+    batch.set(doc(db, "site_content", "footer"), footer, { merge: true });
+    batch.set(doc(db, "site_content", "categories"), { items: categories }, { merge: true });
+
+    // 3. Products collection (each flacon as document)
+    if (Array.isArray(prods)) {
+      for (const prod of prods) {
+        if (prod && prod.id) {
+          batch.set(doc(db, "products", String(prod.id)), sanitizeForFirestore(prod), { merge: true });
+        }
+      }
+    }
+
+    await batch.commit();
+
+    // Sync local state
+    const mergedContent = {
+      ...content,
+      header,
+      hero,
+      about,
+      contact,
+      footer,
+      categories,
+    };
+    setContent(mergedContent);
+    setProductsList(prods);
+
+    try {
+      localStorage.setItem("atrab_site_content", JSON.stringify(mergedContent));
+      localStorage.setItem("atrab_custom_products", JSON.stringify(prods));
+      window.dispatchEvent(new Event("storage"));
+      window.dispatchEvent(new CustomEvent("atrab_content_updated", { detail: mergedContent }));
+      window.dispatchEvent(new CustomEvent("atrab_products_updated", { detail: prods }));
+    } catch (e) {
+      console.warn("Storage sync error:", e);
     }
   };
 
@@ -258,7 +374,10 @@ export function SiteContentProvider({ children }) {
     <SiteContentContext.Provider
       value={{
         content,
+        productsList,
+        setProductsList,
         updateSection,
+        saveAllToFirebase,
         resetSectionToDefault,
       }}
     >
@@ -272,7 +391,10 @@ export function useSiteContent() {
   if (!ctx) {
     return {
       content: DEFAULT_SITE_CONTENT,
+      productsList: PRODUCTS,
+      setProductsList: () => {},
       updateSection: () => {},
+      saveAllToFirebase: () => {},
       resetSectionToDefault: () => {},
     };
   }

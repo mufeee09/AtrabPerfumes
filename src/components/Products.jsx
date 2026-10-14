@@ -6,34 +6,9 @@ import { PRODUCTS } from "../data/products";
 import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Products({ onOpenCheckout, onViewAll, onSelectProduct }) {
-  const { content } = useSiteContent();
+  const { content, productsList = PRODUCTS } = useSiteContent();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
-  const [productsList, setProductsList] = useState(() => {
-    try {
-      const saved = localStorage.getItem("atrab_custom_products");
-      return saved ? JSON.parse(saved) : PRODUCTS;
-    } catch {
-      return PRODUCTS;
-    }
-  });
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      try {
-        const saved = localStorage.getItem("atrab_custom_products");
-        if (saved) setProductsList(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    window.addEventListener("storage", handleUpdate);
-    window.addEventListener("atrab_products_updated", handleUpdate);
-    return () => {
-      window.removeEventListener("storage", handleUpdate);
-      window.removeEventListener("atrab_products_updated", handleUpdate);
-    };
-  }, []);
 
   const configuredCategories = content?.categories || [
     "Floral Amber",

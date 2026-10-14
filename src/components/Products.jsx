@@ -34,7 +34,7 @@ export default function Products({ onOpenCheckout }) {
   });
 
   return (
-    <section id="products" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#1e1e1e] via-[#141414] to-[#1a1a1a] overflow-hidden">
+    <section id="products" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-grad-light-dark overflow-hidden">
       
       {/* Background Lighting Highlight */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-amber-500/5 blur-[160px] pointer-events-none" />

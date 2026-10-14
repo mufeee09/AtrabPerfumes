@@ -59,7 +59,7 @@ export default function App() {
       {loading && <Loader progress={loadProgress} />}
 
       <div
-        className={`min-h-screen bg-atrab-black text-atrab-cream font-sans selection:bg-atrab-gold selection:text-atrab-black transition-opacity duration-1000 ${
+        className={`min-h-screen bg-[#2c2d32] text-atrab-cream font-sans selection:bg-atrab-gold selection:text-atrab-black transition-opacity duration-1000 ${
           loading ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
       >
@@ -70,7 +70,7 @@ export default function App() {
           <About />
           <Products />
           <ImageCarousel />
-          <section id="contact" className="py-24 relative overflow-hidden">
+          <section id="contact" className="py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-grad-light-dark relative overflow-hidden">
             <Contact />
             <ContactForm />
           </section>

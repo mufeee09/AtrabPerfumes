@@ -10,7 +10,7 @@ export default function Loader({ progress = 0 }) {
         scale: 1.02,
         transition: { duration: 0.8, ease: [0.43, 0.13, 0.23, 0.96] } 
       }}
-      className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#121212] overflow-hidden select-none"
+      className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-grad-dark-noir overflow-hidden select-none"
     >
       {/* Background Ambient Radial Glows */}
       <div className="absolute w-[500px] h-[500px] rounded-full bg-gradient-to-tr from-amber-500/10 via-transparent to-purple-500/5 blur-3xl pointer-events-none" />

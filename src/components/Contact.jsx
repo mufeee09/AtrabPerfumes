@@ -4,7 +4,7 @@ import { Mail, Phone, MapPin, Clock, MessageSquare, Sparkles } from "lucide-reac
 
 export default function Contact() {
   return (
-    <section id="contact" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#121212] via-[#1a1a1a] to-[#161616] overflow-hidden">
+    <div className="relative">
       
       {/* Ambient Lighting Orbs */}
       <div className="absolute top-1/3 -left-32 w-96 h-96 rounded-full bg-amber-500/10 blur-[130px] pointer-events-none" />
@@ -156,6 +156,6 @@ export default function Contact() {
         </div>
 
       </div>
-    </section>
+    </div>
   );
 }

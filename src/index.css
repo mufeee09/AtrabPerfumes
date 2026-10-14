@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 @theme {
+  --color-atrab-grey-light: #2c2d32;
+  --color-atrab-grey-dark: #121214;
+  --color-atrab-noir: #0a0a0b;
   --color-atrab-charcoal: #3a3a3a;
   --color-atrab-platinum: #b5b5b5;
-  --color-atrab-noir: #141414;
   --color-atrab-dark: #222222;
   --color-atrab-smoke: #505050;
   --color-atrab-gold: #c6a052;
@@ -29,7 +31,7 @@
   }
 
   body {
-    background-color: #121212;
+    background-color: #2c2d32;
     color: #f1f1f1;
     overflow-x: hidden;
     font-family: var(--font-sans);
@@ -39,6 +41,19 @@
     background-color: #c6a052;
     color: #000000;
   }
+}
+
+/* 180-Degree Linear Gradient Section Themes */
+.bg-grad-light-dark {
+  background: linear-gradient(180deg, #2c2d32 0%, #121214 100%);
+}
+
+.bg-grad-dark-light {
+  background: linear-gradient(180deg, #121214 0%, #2c2d32 100%);
+}
+
+.bg-grad-dark-noir {
+  background: linear-gradient(180deg, #121214 0%, #0a0a0b 100%);
 }
 
 /* Luxury Glassmorphism Utilities */

@@ -22,7 +22,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-atrab-black pt-20 pb-12 overflow-hidden border-t border-atrab-gold/20">
+    <footer className="relative bg-grad-dark-noir pt-20 pb-12 overflow-hidden border-t border-white/5">
       {/* Background ambient radiance */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-24 bg-atrab-gold/5 blur-3xl pointer-events-none" />
 

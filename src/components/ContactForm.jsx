@@ -1,0 +1,199 @@
+import React, { useState } from "react";
+import emailjs from "@emailjs/browser";
+import { Send, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
+
+export default function ContactForm() {
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    message: "",
+  });
+  const [status, setStatus] = useState({ state: "idle", message: "" });
+
+  const handleChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const normalizedEmail = formData.email.trim().toLowerCase();
+    const today = new Date().toISOString().slice(0, 10);
+    const storedRateLimit = JSON.parse(localStorage.getItem("email_sent_data") || "{}");
+
+    // Enforce 1 submission per email per calendar day
+    if (storedRateLimit[normalizedEmail] === today) {
+      setStatus({
+        state: "error",
+        message: "You have already sent an inquiry today. Our bespoke team will respond to your registered email shortly.",
+      });
+      return;
+    }
+
+    setStatus({ state: "loading", message: "Transmitting your message to our perfumers..." });
+
+    try {
+      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || "service_24s79q8";
+      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || "template_3hm6yqb";
+      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || "Q3GwIc419Yy5t5wGs";
+
+      const templateParams = {
+        from_name: formData.name,
+        from_email: formData.email,
+        phone_number: formData.phone,
+        message: formData.message,
+        reply_to: formData.email,
+        to_email: "mmufeed493@gmail.com",
+      };
+
+      await emailjs.send(serviceId, templateId, templateParams, publicKey);
+
+      // Record rate limit
+      storedRateLimit[normalizedEmail] = today;
+      localStorage.setItem("email_sent_data", JSON.stringify(storedRateLimit));
+
+      setStatus({
+        state: "success",
+        message: "Your message has been received with distinction. An artisanal advisor will connect with you.",
+      });
+      setFormData({ name: "", phone: "", email: "", message: "" });
+    } catch (err) {
+      console.error("EmailJS transmission error:", err);
+      setStatus({
+        state: "error",
+        message: "Unable to transmit inquiry at this moment. Please reach out directly via WhatsApp or phone.",
+      });
+    }
+  };
+
+  return (
+    <div className="w-full max-w-3xl mx-auto mt-16 px-4">
+      <div className="glass-panel relative rounded-3xl p-8 md:p-12 border border-atrab-gold/20 shadow-2xl backdrop-blur-xl bg-gradient-to-b from-atrab-black/90 to-atrab-emerald/20 overflow-hidden">
+        {/* Decorative corner glows */}
+        <div className="absolute -top-24 -left-24 w-48 h-48 bg-atrab-gold/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-atrab-emerald/20 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative text-center mb-10">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-cinzel text-atrab-gold border border-atrab-gold/30 bg-atrab-gold/5 uppercase tracking-widest mb-3">
+            <Sparkles className="w-3.5 h-3.5 text-atrab-gold" />
+            Concierge Inquiry
+          </span>
+          <h3 className="text-2xl md:text-3xl font-serif text-atrab-cream">
+            Bespoke Fragrance Consultation
+          </h3>
+          <p className="text-sm font-light text-atrab-cream/60 mt-2 max-w-md mx-auto">
+            Share your preferences, custom gifting requirements, or showroom appointment requests.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Full Name */}
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                name="name"
+                required
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="e.g. Lord Alexander"
+                className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+              />
+            </div>
+
+            {/* Phone Number */}
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+                Contact Number *
+              </label>
+              <input
+                type="tel"
+                name="phone"
+                required
+                pattern="[0-9+ ]{10,15}"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="+91 98765 43210"
+                className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Email Address */}
+          <div>
+            <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+              Email Address *
+            </label>
+            <input
+              type="email"
+              name="email"
+              required
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="alexander@domain.com"
+              className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+            />
+          </div>
+
+          {/* Message */}
+          <div>
+            <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+              Your Message or Olfactory Preference *
+            </label>
+            <textarea
+              name="message"
+              required
+              rows={4}
+              value={formData.message}
+              onChange={handleChange}
+              placeholder="Tell us what accords you adore — oudh, ambery warmth, crisp aldehydes, or custom bottle engraving..."
+              className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm resize-none"
+            />
+          </div>
+
+          {/* Status Message */}
+          {status.message && (
+            <div
+              className={`p-4 rounded-xl flex items-center gap-3 text-sm ${
+                status.state === "error"
+                  ? "bg-red-950/40 border border-red-500/30 text-red-200"
+                  : status.state === "success"
+                  ? "bg-emerald-950/40 border border-emerald-500/30 text-emerald-200"
+                  : "bg-atrab-gold/10 border border-atrab-gold/30 text-atrab-gold"
+              }`}
+            >
+              {status.state === "error" ? (
+                <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+              ) : status.state === "success" ? (
+                <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+              ) : (
+                <Sparkles className="w-5 h-5 shrink-0 text-atrab-gold animate-spin" />
+              )}
+              <span>{status.message}</span>
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={status.state === "loading"}
+            className="w-full py-4 rounded-xl font-cinzel text-xs tracking-[0.2em] uppercase font-semibold text-atrab-black bg-gradient-to-r from-atrab-gold via-atrab-lightgold to-atrab-gold shadow-lg shadow-atrab-gold/20 hover:shadow-atrab-gold/40 hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {status.state === "loading" ? (
+              <span>Transmitting Request...</span>
+            ) : (
+              <>
+                <span>Transmit To Master Perfumer</span>
+                <Send className="w-4 h-4 text-atrab-black" />
+              </>
+            )}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

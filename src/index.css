@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --color-atrab-charcoal: #3a3a3a;
+  --color-atrab-platinum: #b5b5b5;
+  --color-atrab-noir: #141414;
+  --color-atrab-dark: #222222;
+  --color-atrab-smoke: #505050;
+  --color-atrab-gold: #c6a052;
+  --color-atrab-gold-light: #dfba73;
+  --color-atrab-champagne: #f3e5cb;
+
+  --font-serif: "Playfair Display", "Cinzel", Georgia, serif;
+  --font-display: "Cinzel", "Playfair Display", serif;
+  --font-sans: "Plus Jakarta Sans", "Lato", sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #121212;
+    color: #f1f1f1;
+    overflow-x: hidden;
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: #c6a052;
+    color: #000000;
+  }
+}
+
+/* Luxury Glassmorphism Utilities */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+}
+
+.glass-panel-elevated {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.45);
+}
+
+.glass-pill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Cartier-inspired Laser Line Divider */
+.laser-divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(198, 160, 82, 0.2) 20%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(198, 160, 82, 0.2) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+/* Ambient Floating Background Grid */
+.bg-perfume-pattern {
+  background-image: 
+    repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(255, 255, 255, 0.03) 38px, rgba(255, 255, 255, 0.03) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(255, 255, 255, 0.03) 38px, rgba(255, 255, 255, 0.03) 40px);
+}
+
+/* Custom Hide Scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

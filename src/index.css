@@ -43,7 +43,16 @@
   }
 }
 
-/* 180-Degree Linear Gradient Section Themes */
+/* Automated Dynamic Section Alternating Gradient (180deg Top to Bottom) */
+main > section:nth-of-type(odd) {
+  background: linear-gradient(180deg, #2c2d32 0%, #121214 100%) !important;
+}
+
+main > section:nth-of-type(even) {
+  background: linear-gradient(180deg, #121214 0%, #2c2d32 100%) !important;
+}
+
+/* Utility Fallback Classes */
 .bg-grad-light-dark {
   background: linear-gradient(180deg, #2c2d32 0%, #121214 100%);
 }

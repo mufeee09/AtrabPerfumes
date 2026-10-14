@@ -28,7 +28,7 @@ export default function About() {
   ];
 
   return (
-    <section id="about" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-grad-dark-light overflow-hidden">
+    <section id="about" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 overflow-hidden">
       
       {/* Background Geometric Grid Accent */}
       <div className="absolute inset-0 bg-perfume-pattern opacity-40 pointer-events-none" />

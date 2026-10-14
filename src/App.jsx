@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Loader from "./components/Loader";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -12,6 +12,8 @@ import Footer from "./components/Footer";
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
+  const [footerFromColor, setFooterFromColor] = useState("#121214");
+  const mainRef = useRef(null);
 
   useEffect(() => {
     // List of actual imagery in public to preload
@@ -54,6 +56,16 @@ export default function App() {
     return () => clearTimeout(fallbackTimer);
   }, []);
 
+  // Dynamically calculate footer starting gradient based on total direct sections inside main
+  useEffect(() => {
+    if (mainRef.current) {
+      const sections = mainRef.current.querySelectorAll(":scope > section");
+      const count = sections.length;
+      // Odd section count ends on #121214 (Dark Grey), even count ends on #2c2d32 (Light Grey)
+      setFooterFromColor(count % 2 === 1 ? "#121214" : "#2c2d32");
+    }
+  }, [loading]);
+
   return (
     <>
       {loading && <Loader progress={loadProgress} />}
@@ -65,18 +77,18 @@ export default function App() {
       >
         <Navbar />
 
-        <main>
+        <main ref={mainRef}>
           <Hero />
           <About />
           <Products />
           <ImageCarousel />
-          <section id="contact" className="py-28 sm:py-36 px-4 sm:px-6 lg:px-8 bg-grad-light-dark relative overflow-hidden">
+          <section id="contact" className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
             <Contact />
             <ContactForm />
           </section>
         </main>
 
-        <Footer />
+        <Footer fromColor={footerFromColor} />
       </div>
     </>
   );

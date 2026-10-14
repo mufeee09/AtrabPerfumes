@@ -11,7 +11,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative min-h-[100svh] w-full flex flex-col items-center justify-center pt-24 pb-16 px-4 sm:px-6 lg:px-8 bg-grad-light-dark overflow-hidden"
+      className="relative min-h-[100svh] w-full flex flex-col items-center justify-center pt-24 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden"
     >
       {/* Background Ambient Radial Highlights */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-gradient-to-tr from-amber-500/10 via-white/5 to-transparent blur-[140px] pointer-events-none" />

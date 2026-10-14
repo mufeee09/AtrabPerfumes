@@ -14,7 +14,7 @@ const FacebookIcon = () => (
   </svg>
 );
 
-export default function Footer() {
+export default function Footer({ fromColor = "#121214" }) {
   const currentYear = new Date().getFullYear();
 
   const scrollToTop = () => {
@@ -22,13 +22,18 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-grad-dark-noir pt-20 pb-12 overflow-hidden border-t border-white/5">
-      {/* Background ambient radiance */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-24 bg-atrab-gold/5 blur-3xl pointer-events-none" />
+    <footer
+      style={{
+        background: `linear-gradient(180deg, ${fromColor} 0%, #0a0a0b 100%)`,
+      }}
+      className="relative pt-12 pb-16 overflow-hidden border-0 border-t-0"
+    >
+      {/* Background ambient radiance - lowered so it never touches the top seam */}
+      <div className="absolute top-24 left-1/2 -translate-x-1/2 w-3/4 h-28 bg-atrab-gold/[0.03] blur-3xl pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Top brand hero row */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8 pb-12 border-b border-atrab-gold/10">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-8 pb-12 border-b border-white/5">
           <div className="flex items-center gap-4 text-center md:text-left">
             <img
               src="/logos/logo.png"
@@ -101,7 +106,7 @@ export default function Footer() {
         </div>
 
         {/* 4 Column Cartier Editorial Links */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 border-b border-atrab-gold/10 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 border-b border-white/5 text-xs">
           <div>
             <h4 className="font-cinzel tracking-widest uppercase text-atrab-gold mb-4 font-semibold">
               The Maison

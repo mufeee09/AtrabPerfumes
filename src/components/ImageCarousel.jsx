@@ -44,7 +44,7 @@ export default function ImageCarousel() {
   const visibleIndices = Array.from({ length: itemsPerView }, (_, i) => (currentIndex + i) % total);
 
   return (
-    <section id="gallery" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-grad-dark-light overflow-hidden">
+    <section id="gallery" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
       
       <div className="max-w-7xl mx-auto text-center">
         

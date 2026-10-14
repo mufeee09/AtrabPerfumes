@@ -7,8 +7,8 @@ export default function Contact() {
     <div className="relative">
       
       {/* Ambient Lighting Orbs */}
-      <div className="absolute top-1/3 -left-32 w-96 h-96 rounded-full bg-amber-500/10 blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-10 -right-32 w-96 h-96 rounded-full bg-white/5 blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/3 -left-32 w-96 h-96 rounded-full bg-[radial-gradient(circle,_rgba(245,158,11,0.08)_0%,_transparent_70%)] pointer-events-none" />
+      <div className="absolute bottom-10 -right-32 w-96 h-96 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.04)_0%,_transparent_70%)] pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto">
         

@@ -11,11 +11,11 @@ export default function ProductCard({ product, onBuyNow }) {
 
   // Auto-play slideshow when not hovered
   useEffect(() => {
-    if (isHovered || product.images.length <= 1) return;
+    if (!isHovered || product.images.length <= 1) return;
 
     const interval = setInterval(() => {
       setCurrentImageIndex((prev) => (prev + 1) % product.images.length);
-    }, 4000);
+    }, 2500);
 
     return () => clearInterval(interval);
   }, [isHovered, product.images.length]);
@@ -53,7 +53,7 @@ export default function ProductCard({ product, onBuyNow }) {
       transition={{ duration: 0.6 }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col rounded-3xl bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:border-amber-300/40 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-500 overflow-hidden"
+      className="group relative flex flex-col rounded-3xl bg-white/[0.04] backdrop-blur-md transform-gpu will-change-transform border border-white/10 hover:border-amber-300/40 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-500 overflow-hidden"
     >
       {/* Top Badge (Bestseller / Summer Signature) */}
       {product.badge && (
@@ -78,7 +78,7 @@ export default function ProductCard({ product, onBuyNow }) {
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="w-full h-full object-contain max-h-72 drop-shadow-[0_15px_25px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform duration-700 pointer-events-none"
-            loading="lazy"
+            loading="lazy" decoding="async"
           />
         </AnimatePresence>
 

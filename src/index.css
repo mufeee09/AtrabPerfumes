@@ -25,9 +25,9 @@
   }
 
   html {
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -65,29 +65,33 @@ main > section:nth-of-type(even) {
   background: linear-gradient(180deg, #121214 0%, #0a0a0b 100%);
 }
 
-/* Luxury Glassmorphism Utilities */
+/* GPU Accelerated Luxury Glassmorphism */
 .glass-panel {
   background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+  transform: translateZ(0);
 }
 
 .glass-panel-elevated {
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-top: 1px solid rgba(255, 255, 255, 0.4);
   box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.45);
+  transform: translateZ(0);
 }
 
 .glass-pill {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.25);
+  transform: translateZ(0);
 }
 
 /* Cartier-inspired Laser Line Divider */
@@ -105,11 +109,13 @@ main > section:nth-of-type(even) {
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
 }
 
-/* Ambient Floating Background Grid */
+/* Ambient Floating Background Grid with GPU Isolation */
 .bg-perfume-pattern {
   background-image: 
     repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(255, 255, 255, 0.03) 38px, rgba(255, 255, 255, 0.03) 40px),
     repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(255, 255, 255, 0.03) 38px, rgba(255, 255, 255, 0.03) 40px);
+  contain: strict;
+  transform: translateZ(0);
 }
 
 /* Custom Hide Scrollbar */

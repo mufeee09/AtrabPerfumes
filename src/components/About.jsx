@@ -34,8 +34,8 @@ export default function About() {
       <div className="absolute inset-0 bg-perfume-pattern opacity-40 pointer-events-none" />
       
       {/* Ambient Lighting Orbs */}
-      <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-amber-500/10 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-10 -left-32 w-96 h-96 rounded-full bg-white/5 blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-[radial-gradient(circle,_rgba(245,158,11,0.08)_0%,_transparent_70%)] pointer-events-none" />
+      <div className="absolute bottom-10 -left-32 w-96 h-96 rounded-full bg-[radial-gradient(circle,_rgba(255,255,255,0.04)_0%,_transparent_70%)] pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto">
         
@@ -88,7 +88,7 @@ export default function About() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.7, delay: index * 0.15 }}
                 whileHover={{ y: -10, transition: { duration: 0.3 } }}
-                className="group relative p-8 sm:p-10 rounded-3xl bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:border-amber-400/40 shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-all duration-500 overflow-hidden flex flex-col items-center text-center"
+                className="group relative p-8 sm:p-10 rounded-3xl bg-white/[0.04] backdrop-blur-md transform-gpu will-change-transform border border-white/10 hover:border-amber-400/40 shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-all duration-500 overflow-hidden flex flex-col items-center text-center"
               >
                 {/* Subtle Hover Gradient Glow */}
                 <div className="absolute inset-0 bg-gradient-to-b from-amber-400/[0.06] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Maximize2, X, Sparkles } from "lucide-react";
 import { GALLERY_CAROUSEL_IMAGES } from "../data/products";
@@ -7,6 +7,8 @@ export default function ImageCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [itemsPerView, setItemsPerView] = useState(3);
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -20,8 +22,24 @@ export default function ImageCarousel() {
     };
 
     handleResize();
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Viewport Intersection Observer for lightweight resource management
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => observer.disconnect();
   }, []);
 
   const total = GALLERY_CAROUSEL_IMAGES.length;
@@ -34,17 +52,18 @@ export default function ImageCarousel() {
     setCurrentIndex((prev) => (prev - 1 + total) % total);
   };
 
-  // Auto-play interval
+  // Auto-play interval ONLY when section is visible on screen
   useEffect(() => {
+    if (!isVisible) return;
     const interval = setInterval(nextSlide, 5000);
     return () => clearInterval(interval);
-  }, [total]);
+  }, [isVisible, total]);
 
   // Compute visible slides
   const visibleIndices = Array.from({ length: itemsPerView }, (_, i) => (currentIndex + i) % total);
 
   return (
-    <section id="gallery" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section ref={sectionRef} id="gallery" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
       
       <div className="max-w-7xl mx-auto text-center">
         
@@ -73,7 +92,7 @@ export default function ImageCarousel() {
           <button
             onClick={prevSlide}
             aria-label="Previous image"
-            className="absolute -left-3 sm:-left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 flex items-center justify-center backdrop-blur-lg transition-all duration-300 hover:scale-110 shadow-lg cursor-pointer"
+            className="absolute -left-3 sm:-left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition-all duration-300 hover:scale-110 shadow-lg cursor-pointer transform-gpu will-change-transform"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -81,7 +100,7 @@ export default function ImageCarousel() {
           <button
             onClick={nextSlide}
             aria-label="Next image"
-            className="absolute -right-3 sm:-right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 flex items-center justify-center backdrop-blur-lg transition-all duration-300 hover:scale-110 shadow-lg cursor-pointer"
+            className="absolute -right-3 sm:-right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition-all duration-300 hover:scale-110 shadow-lg cursor-pointer transform-gpu will-change-transform"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -97,15 +116,16 @@ export default function ImageCarousel() {
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.5 }}
+                  transition={{ duration: 0.4 }}
                   onClick={() => setSelectedPhoto(item)}
-                  className="group relative aspect-square rounded-3xl overflow-hidden glass-panel border border-white/10 hover:border-amber-400/50 cursor-pointer shadow-lg hover:shadow-2xl transition-all duration-500"
+                  className="group relative aspect-square rounded-3xl overflow-hidden glass-panel border border-white/10 hover:border-amber-400/50 cursor-pointer shadow-lg hover:shadow-2xl transition-all duration-300 transform-gpu will-change-transform"
                 >
                   <img
                     src={item.url}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-6">
                     <span className="text-xs font-serif text-white uppercase tracking-widest text-left">
@@ -126,10 +146,10 @@ export default function ImageCarousel() {
               <button
                 key={idx}
                 onClick={() => setCurrentIndex(idx)}
+                aria-label={`Go to slide ${idx + 1}`}
                 className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                   currentIndex === idx ? "w-8 bg-amber-300" : "w-2 bg-white/20 hover:bg-white/40"
                 }`}
-                aria-label={`Jump to slide ${idx + 1}`}
               />
             ))}
           </div>
@@ -146,11 +166,11 @@ export default function ImageCarousel() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedPhoto(null)}
-            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-2xl flex items-center justify-center p-4 sm:p-10 cursor-zoom-out"
+            className="fixed inset-0 z-[9999] bg-black/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
           >
             <button
               onClick={() => setSelectedPhoto(null)}
-              className="absolute top-6 right-6 p-3 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+              className="absolute top-6 right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
             >
               <X className="w-6 h-6" />
             </button>
@@ -159,23 +179,26 @@ export default function ImageCarousel() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="relative max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden glass-panel border border-white/20"
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-white/20 shadow-2xl bg-black"
             >
               <img
                 src={selectedPhoto.url}
                 alt={selectedPhoto.title}
-                className="w-full h-auto max-h-[80vh] object-contain"
+                className="w-full h-full object-contain max-h-[80vh]"
+                decoding="async"
               />
-              <div className="p-4 bg-black/70 backdrop-blur-md text-center">
-                <p className="text-sm font-serif tracking-widest uppercase text-white">
+              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black via-black/60 to-transparent p-6 text-center">
+                <h3 className="font-serif text-lg text-white tracking-widest uppercase">
                   {selectedPhoto.title}
-                </p>
+                </h3>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
     </section>
   );
 }

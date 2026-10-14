@@ -14,8 +14,8 @@ export default function Hero() {
       className="relative min-h-[100svh] w-full flex flex-col items-center justify-center pt-24 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden"
     >
       {/* Background Ambient Radial Highlights */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-gradient-to-tr from-amber-500/10 via-white/5 to-transparent blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-10 -left-20 w-[450px] h-[450px] rounded-full bg-amber-600/5 blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-[radial-gradient(circle,_rgba(245,158,11,0.08)_0%,_rgba(255,255,255,0.02)_40%,_transparent_70%)] pointer-events-none" />
+      <div className="absolute bottom-10 -left-20 w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle,_rgba(217,119,6,0.05)_0%,_transparent_70%)] pointer-events-none" />
 
       {/* Main Hero Content */}
       <div className="relative z-10 max-w-5xl mx-auto text-center flex flex-col items-center mt-6">

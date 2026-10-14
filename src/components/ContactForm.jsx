@@ -69,10 +69,10 @@ export default function ContactForm() {
 
   return (
     <div className="w-full max-w-3xl mx-auto mt-16 px-4">
-      <div className="glass-panel relative rounded-3xl p-8 md:p-12 border border-atrab-gold/20 shadow-2xl backdrop-blur-xl bg-gradient-to-b from-atrab-black/90 to-atrab-emerald/20 overflow-hidden">
+      <div className="glass-panel relative rounded-3xl p-8 md:p-12 border border-atrab-gold/20 shadow-2xl backdrop-blur-md transform-gpu will-change-transform bg-gradient-to-b from-black/80 to-black/50 overflow-hidden">
         {/* Decorative corner glows */}
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-atrab-gold/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-atrab-emerald/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-48 h-48 bg-[radial-gradient(circle,_rgba(198,160,82,0.1)_0%,_transparent_70%)] rounded-full pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-[radial-gradient(circle,_rgba(255,255,255,0.04)_0%,_transparent_70%)] rounded-full pointer-events-none" />
 
         <div className="relative text-center mb-10">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-cinzel text-atrab-gold border border-atrab-gold/30 bg-atrab-gold/5 uppercase tracking-widest mb-3">

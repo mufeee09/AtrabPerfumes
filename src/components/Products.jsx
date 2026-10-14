@@ -3,8 +3,10 @@ import { motion } from "framer-motion";
 import { Search, Sparkles, X, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { PRODUCTS } from "../data/products";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Products({ onOpenCheckout, onViewAll, onSelectProduct }) {
+  const { content } = useSiteContent();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [productsList, setProductsList] = useState(() => {
@@ -33,12 +35,20 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
     };
   }, []);
 
+  const configuredCategories = content?.categories || [
+    "Floral Amber",
+    "Fresh Aquatic",
+    "Resinous Oud & Woods",
+    "Woody Oriental",
+    "Extrait de Parfum",
+  ];
+
   const categories = [
     { id: "all", label: "Complete Collection" },
-    { id: "bestseller", label: "Bestsellers" },
-    { id: "floral", label: "Floral Amber" },
-    { id: "aquatic", label: "Fresh Aquatic" },
-    { id: "woody", label: "Resinous Oud & Woods" }
+    ...configuredCategories.map((cat) => ({
+      id: cat.toLowerCase(),
+      label: cat,
+    })),
   ];
 
   const filteredProducts = productsList.filter((item) => {
@@ -50,10 +60,13 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
 
     if (!matchesSearch) return false;
 
-    if (selectedFilter === "bestseller") return item.badge === "Bestseller";
-    if (selectedFilter === "floral") return item.family.includes("Floral");
-    if (selectedFilter === "aquatic") return item.family.includes("Aquatic");
-    if (selectedFilter === "woody") return item.family.includes("Woody") || item.family.includes("Amber");
+    if (selectedFilter !== "all") {
+      const matchCategory =
+        item.category && item.category.toLowerCase() === selectedFilter;
+      const matchFamily =
+        item.family && item.family.toLowerCase().includes(selectedFilter);
+      if (!matchCategory && !matchFamily) return false;
+    }
 
     return true;
   });

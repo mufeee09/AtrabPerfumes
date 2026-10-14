@@ -12,6 +12,11 @@ export default function Navbar({ onOpenCart }) {
   const logo = headerContent.logo || "/logos/logo.png";
   const brandName = headerContent.brandName || "Atrab Aromatics";
   const brandSubtitle = headerContent.brandSubtitle || "Haute Parfumerie";
+  const conciergeBtn = headerContent.conciergeButton || {
+    label: "Concierge",
+    href: "#contact",
+    enabled: true,
+  };
   const navLinks = headerContent.links || [
     { name: "Home", href: "#home" },
     { name: "Our Story", href: "#about" },
@@ -129,16 +134,18 @@ export default function Navbar({ onOpenCart }) {
             </button>
 
             {/* Desktop Concierge Link */}
-            <div className="hidden md:flex xl:hidden 2xl:flex items-center">
-              <a
-                href="#contact"
-                onClick={(e) => handleNavClick(e, "#contact")}
-                className="inline-flex items-center gap-2 h-10 px-5 rounded-full border border-white/20 hover:border-amber-300/60 bg-white/[0.04] hover:bg-white/[0.08] text-white/90 hover:text-white text-xs tracking-[0.18em] uppercase whitespace-nowrap font-sans transition-[background-color,border-color,color] duration-300"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Concierge</span>
-              </a>
-            </div>
+            {conciergeBtn.enabled !== false && (
+              <div className="hidden md:flex items-center">
+                <a
+                  href={conciergeBtn.href || "#contact"}
+                  onClick={(e) => handleNavClick(e, conciergeBtn.href || "#contact")}
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-full border border-white/20 hover:border-amber-300/60 bg-white/[0.04] hover:bg-white/[0.08] text-white/90 hover:text-white text-xs tracking-[0.18em] uppercase whitespace-nowrap font-sans transition-[background-color,border-color,color] duration-300 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{conciergeBtn.label || "Concierge"}</span>
+                </a>
+              </div>
+            )}
 
             {/* Mobile Hamburger Button */}
             <div className="flex xl:hidden items-center">

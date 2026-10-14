@@ -27,6 +27,8 @@ import {
   Search,
   Save,
   RotateCcw,
+  Mail,
+  MapPin,
 } from "lucide-react";
 import { PRODUCTS } from "../data/products";
 import { auth, db } from "../firebase/config";
@@ -100,6 +102,82 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   // 2FA Reset Confirmation Modal
   const [show2FAResetModal, setShow2FAResetModal] = useState(false);
   const [isResetting2FA, setIsResetting2FA] = useState(false);
+
+  // Categories State
+  const categories = content.categories || DEFAULT_SITE_CONTENT.categories;
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("all");
+
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    const cat = newCategoryName.trim();
+    if (categories.includes(cat)) {
+      alert("Category already exists!");
+      return;
+    }
+    const updated = [...categories, cat];
+    await updateSection("categories", updated);
+    setNewCategoryName("");
+    notifySave(`Category "${cat}" added`);
+  };
+
+  const handleDeleteCategory = async (catToDelete) => {
+    if (window.confirm(`Delete category "${catToDelete}"?`)) {
+      const updated = categories.filter((c) => c !== catToDelete);
+      await updateSection("categories", updated);
+      notifySave(`Category "${catToDelete}" removed`);
+    }
+  };
+
+  // Contact repeatable fields handlers
+  const handleAddEmail = () => {
+    const emails = [...(contactForm.emails || [contactForm.email || ""])];
+    emails.push("");
+    setContactForm({ ...contactForm, emails });
+  };
+  const handleUpdateEmail = (index, value) => {
+    const emails = [...(contactForm.emails || [contactForm.email || ""])];
+    emails[index] = value;
+    setContactForm({ ...contactForm, emails, email: emails[0] || "" });
+  };
+  const handleDeleteEmail = (index) => {
+    const emails = (contactForm.emails || [contactForm.email || ""]).filter((_, i) => i !== index);
+    setContactForm({ ...contactForm, emails, email: emails[0] || "" });
+  };
+
+  const handleAddPhone = () => {
+    const phones = [...(contactForm.phones || [contactForm.phone || ""])];
+    phones.push("");
+    setContactForm({ ...contactForm, phones });
+  };
+  const handleUpdatePhone = (index, value) => {
+    const phones = [...(contactForm.phones || [contactForm.phone || ""])];
+    phones[index] = value;
+    setContactForm({ ...contactForm, phones, phone: phones[0] || "" });
+  };
+  const handleDeletePhone = (index) => {
+    const phones = (contactForm.phones || [contactForm.phone || ""]).filter((_, i) => i !== index);
+    setContactForm({ ...contactForm, phones, phone: phones[0] || "" });
+  };
+
+  const handleAddLocation = () => {
+    const locations = [...(contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations)];
+    locations.push({
+      id: `loc-${Date.now()}`,
+      name: "",
+      address: "",
+    });
+    setContactForm({ ...contactForm, locations });
+  };
+  const handleUpdateLocation = (index, field, value) => {
+    const locations = [...(contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations)];
+    locations[index] = { ...locations[index], [field]: value };
+    setContactForm({ ...contactForm, locations, location: locations[0]?.address || "" });
+  };
+  const handleDeleteLocation = (index) => {
+    const locations = (contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations).filter((_, i) => i !== index);
+    setContactForm({ ...contactForm, locations, location: locations[0]?.address || "" });
+  };
 
   // New Header Link Form
   const [newLink, setNewLink] = useState({ name: "", href: "#" });
@@ -190,6 +268,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
       tagline: productForm.tagline,
       description: productForm.description,
       family: productForm.family,
+      category: productForm.category || categories[0] || "Floral Amber",
       concentration: productForm.concentration,
       longevity: productForm.longevity,
       sillage: productForm.sillage,
@@ -232,6 +311,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
       tagline: "Extrait de Parfum",
       description: "",
       family: "Floral Amber",
+      category: categories[0] || "Floral Amber",
       concentration: "30% Extrait de Parfum",
       longevity: "12+ Hours",
       sillage: "Intense & Magnetic",
@@ -255,6 +335,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
       tagline: prod.tagline || "Extrait de Parfum",
       description: prod.description || "",
       family: prod.family || "Floral Amber",
+      category: prod.category || prod.family || categories[0] || "Floral Amber",
       concentration: prod.concentration || "30% Extrait de Parfum",
       longevity: prod.longevity || "12+ Hours",
       sillage: prod.sillage || "Intense & Magnetic",
@@ -707,6 +788,76 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                 </div>
               </div>
 
+              {/* Header Concierge CTA Button Card */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-6">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-amber-300" />
+                    <h3 className="font-serif text-lg text-white">Header Concierge CTA Button</h3>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={headerForm.conciergeButton?.enabled !== false}
+                      onChange={(e) =>
+                        setHeaderForm({
+                          ...headerForm,
+                          conciergeButton: {
+                            ...headerForm.conciergeButton,
+                            enabled: e.target.checked,
+                          },
+                        })
+                      }
+                      className="accent-amber-300 w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span className="text-xs text-white/70 font-mono">Show Button</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={headerForm.conciergeButton?.label || "Concierge"}
+                      onChange={(e) =>
+                        setHeaderForm({
+                          ...headerForm,
+                          conciergeButton: {
+                            ...headerForm.conciergeButton,
+                            label: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                      placeholder="Concierge"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Button Target Link (Anchor or URL)
+                    </label>
+                    <input
+                      type="text"
+                      value={headerForm.conciergeButton?.href || "#contact"}
+                      onChange={(e) =>
+                        setHeaderForm({
+                          ...headerForm,
+                          conciergeButton: {
+                            ...headerForm.conciergeButton,
+                            href: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-mono text-xs outline-none focus:border-amber-300"
+                      placeholder="#contact"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -809,6 +960,53 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                 </div>
               </div>
 
+              {/* Three Hero Trust Pillars Editor */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-6">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <h3 className="font-serif text-lg text-white">Three Hero Trust Pillars</h3>
+                  <span className="text-[11px] text-white/40 font-mono">
+                    Shown directly beneath the hero CTA buttons
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  {(heroForm.pillars || DEFAULT_SITE_CONTENT.hero.pillars).map((pillar, idx) => (
+                    <div key={pillar.id || idx} className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                          Pillar #{idx + 1}
+                        </span>
+                        <span className="text-[10px] text-white/40 font-mono">
+                          Icon: {pillar.icon || "Award"}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={pillar.title}
+                        onChange={(e) => {
+                          const pillars = [...(heroForm.pillars || DEFAULT_SITE_CONTENT.hero.pillars)];
+                          pillars[idx] = { ...pillars[idx], title: e.target.value };
+                          setHeroForm({ ...heroForm, pillars });
+                        }}
+                        placeholder="Pillar Title (e.g. Extrait Concentration)"
+                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-serif font-medium"
+                      />
+                      <textarea
+                        rows={2}
+                        value={pillar.description}
+                        onChange={(e) => {
+                          const pillars = [...(heroForm.pillars || DEFAULT_SITE_CONTENT.hero.pillars)];
+                          pillars[idx] = { ...pillars[idx], description: e.target.value };
+                          setHeroForm({ ...heroForm, pillars });
+                        }}
+                        placeholder="Pillar Description..."
+                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white/70 text-xs leading-relaxed resize-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -869,16 +1067,51 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                    Story Paragraph 2
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={aboutForm.description2}
-                    onChange={(e) => setAboutForm({ ...aboutForm, description2: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs leading-relaxed outline-none focus:border-amber-300 resize-none"
-                  />
+                {/* Master Formulation Philosophy Callout */}
+                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 block">
+                    Master Formulation Philosophy Quote Callout
+                  </span>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Philosophy Quote
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={aboutForm.philosophyQuote?.quote || DEFAULT_SITE_CONTENT.about.philosophyQuote.quote}
+                      onChange={(e) =>
+                        setAboutForm({
+                          ...aboutForm,
+                          philosophyQuote: {
+                            ...(aboutForm.philosophyQuote || DEFAULT_SITE_CONTENT.about.philosophyQuote),
+                            quote: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="“True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin.”"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs leading-relaxed outline-none focus:border-amber-300 resize-none font-serif italic"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Philosophy Attribution / Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      value={aboutForm.philosophyQuote?.author || DEFAULT_SITE_CONTENT.about.philosophyQuote.author}
+                      onChange={(e) =>
+                        setAboutForm({
+                          ...aboutForm,
+                          philosophyQuote: {
+                            ...(aboutForm.philosophyQuote || DEFAULT_SITE_CONTENT.about.philosophyQuote),
+                            author: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="ATRAB AROMATICS • Master Formulation Philosophy"
+                      className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white/80 font-mono text-xs outline-none focus:border-amber-300"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -949,12 +1182,69 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
           {/* ==================== 4. PRODUCTS SECTION ==================== */}
           {activeTab === "products" && (
             <div className="space-y-6">
+              {/* Category Management Bar */}
+              <div className="p-5 sm:p-6 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-serif text-white font-medium flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-amber-300" />
+                      Fragrance Collection Categories
+                    </h3>
+                    <p className="text-[11px] text-white/40 font-mono mt-0.5">
+                      Create categories first, then select them when adding flacons
+                    </p>
+                  </div>
+
+                  {/* Add New Category Input */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="New Category (e.g. Pure Oud)"
+                      className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCategory}
+                      className="px-4 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-200 border border-amber-300/30 text-xs font-mono font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Category</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Category Badges / Pills */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
+                  <span className="text-[10px] uppercase tracking-wider font-mono text-white/40 mr-1">
+                    Active Categories:
+                  </span>
+                  {categories.map((cat, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-white/[0.05] border border-white/10 text-white/90"
+                    >
+                      <span>{cat}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(cat)}
+                        className="text-white/40 hover:text-red-400 transition-colors cursor-pointer"
+                        title={`Delete ${cat}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                 <div className="relative flex-grow max-w-md">
                   <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search flacons by name, family, description..."
+                    placeholder="Search flacons by name, family, category..."
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/30 text-xs outline-none focus:border-amber-300"
@@ -978,6 +1268,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                     <thead>
                       <tr className="border-b border-white/10 bg-white/[0.02] text-white/40 font-mono uppercase tracking-widest text-[10px]">
                         <th className="py-4 px-6">Flacon</th>
+                        <th className="py-4 px-6">Category</th>
                         <th className="py-4 px-6">Family & Notes</th>
                         <th className="py-4 px-6">Volume Pricing</th>
                         <th className="py-4 px-6">Badge</th>
@@ -1006,6 +1297,11 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                                 </span>
                               </div>
                             </div>
+                          </td>
+                          <td className="py-4 px-6 whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-mono bg-amber-400/10 text-amber-200 border border-amber-300/20">
+                              {p.category || p.family || "Classic"}
+                            </span>
                           </td>
                           <td className="py-4 px-6 max-w-xs">
                             <p className="text-white/80 font-medium">{p.family}</p>
@@ -1096,54 +1392,201 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                      Concierge Email
-                    </label>
-                    <input
-                      type="email"
-                      value={contactForm.email}
-                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
-                    />
+                {/* Repeatable Concierge Emails */}
+                <div className="pt-4 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] uppercase tracking-wider text-white/90 font-mono flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-amber-300" />
+                        Concierge Email Addresses
+                      </label>
+                      <p className="text-[11px] text-white/40">
+                        Add one or more liaisons for VIP inquiries and concierge orders
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddEmail}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Email</span>
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                      Direct WhatsApp / Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={contactForm.phone}
-                      onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
-                    />
+
+                  <div className="space-y-2">
+                    {(contactForm.emails && contactForm.emails.length > 0
+                      ? contactForm.emails
+                      : [contactForm.email || ""]
+                    ).map((emailVal, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="email"
+                          value={emailVal}
+                          placeholder="concierge@atrab-aromatics.com"
+                          onChange={(e) => handleUpdateEmail(idx, e.target.value)}
+                          className="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                        />
+                        {(contactForm.emails?.length > 1 || (!contactForm.emails && idx > 0)) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEmail(idx)}
+                            className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                            title="Remove Email"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                      Maison Atelier Location
-                    </label>
-                    <input
-                      type="text"
-                      value={contactForm.location}
-                      onChange={(e) => setContactForm({ ...contactForm, location: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
-                    />
+                {/* Repeatable Direct Phones */}
+                <div className="pt-4 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] uppercase tracking-wider text-white/90 font-mono flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-amber-300" />
+                        Direct WhatsApp & Phone Lines
+                      </label>
+                      <p className="text-[11px] text-white/40">
+                        Add international helpline numbers, WhatsApp direct concierge lines
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddPhone}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Phone</span>
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                      Operating Hours
-                    </label>
-                    <input
-                      type="text"
-                      value={contactForm.hours}
-                      onChange={(e) => setContactForm({ ...contactForm, hours: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
-                    />
+
+                  <div className="space-y-2">
+                    {(contactForm.phones && contactForm.phones.length > 0
+                      ? contactForm.phones
+                      : [contactForm.phone || ""]
+                    ).map((phoneVal, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={phoneVal}
+                          placeholder="+971 4 312 8900"
+                          onChange={(e) => handleUpdatePhone(idx, e.target.value)}
+                          className="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                        />
+                        {(contactForm.phones?.length > 1 || (!contactForm.phones && idx > 0)) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePhone(idx)}
+                            className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                            title="Remove Phone"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
+                </div>
+
+                {/* Repeatable Maison Atelier Locations */}
+                <div className="pt-4 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] uppercase tracking-wider text-white/90 font-mono flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-amber-300" />
+                        Maison Atelier Locations
+                      </label>
+                      <p className="text-[11px] text-white/40">
+                        Physical flagship boutiques, perfume salons, and appointment suites
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddLocation}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Location</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {(contactForm.locations && contactForm.locations.length > 0
+                      ? contactForm.locations
+                      : [
+                          {
+                            id: "loc-default",
+                            name: "Dubai Flagship Atelier",
+                            address: contactForm.location || "Avenue Montaigne Suite, Dubai Hills Estate, UAE",
+                          },
+                        ]
+                    ).map((loc, idx) => (
+                      <div
+                        key={loc.id || idx}
+                        className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3 relative group"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[10px] uppercase tracking-widest text-amber-300 font-mono">
+                            Location #{idx + 1}
+                          </span>
+                          {(contactForm.locations?.length > 1 || idx > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteLocation(idx)}
+                              className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 font-mono cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                              Boutique / Atelier Name
+                            </label>
+                            <input
+                              type="text"
+                              value={loc.name || ""}
+                              placeholder="e.g. Dubai Flagship Atelier"
+                              onChange={(e) => handleUpdateLocation(idx, "name", e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                              Physical Address
+                            </label>
+                            <input
+                              type="text"
+                              value={loc.address || ""}
+                              placeholder="e.g. Avenue Montaigne Suite, Dubai Hills Estate, UAE"
+                              onChange={(e) => handleUpdateLocation(idx, "address", e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Operating Hours */}
+                <div className="pt-4 border-t border-white/10">
+                  <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                    Operating Hours
+                  </label>
+                  <input
+                    type="text"
+                    value={contactForm.hours || ""}
+                    onChange={(e) => setContactForm({ ...contactForm, hours: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                  />
                 </div>
               </div>
 
@@ -1503,7 +1946,24 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block uppercase tracking-wider text-white/60 mb-1 font-mono text-[10px]">
+                    Category *
+                  </label>
+                  <select
+                    value={productForm.category || categories[0] || "Floral Amber"}
+                    onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#25262b] border border-white/10 text-white outline-none focus:border-amber-300 cursor-pointer"
+                  >
+                    {categories.map((cat, idx) => (
+                      <option key={idx} value={cat} className="bg-[#25262b] text-white">
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="block uppercase tracking-wider text-white/60 mb-1 font-mono text-[10px]">
                     Fragrance Family

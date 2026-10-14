@@ -96,40 +96,61 @@ export default function Hero() {
         </motion.div>
 
         {/* Luxury Trust Pillars (Yusuf Bhai & Cartier inspired) */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="mt-12 sm:mt-20 pt-8 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-10 max-w-sm sm:max-w-4xl w-full text-center"
-        >
-          <div className="flex items-start sm:flex-col sm:items-center gap-4 sm:gap-2 text-left sm:text-center">
-            <span className="shrink-0 w-10 h-10 sm:w-auto sm:h-auto rounded-full sm:rounded-none border border-amber-300/25 sm:border-0 bg-white/[0.03] sm:bg-transparent flex items-center justify-center">
-              <Award className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-amber-300/80 sm:mb-1" />
-            </span>
-            <div className="flex flex-col gap-1 sm:gap-2 min-w-0">
-              <h4 className="text-[11px] sm:text-xs tracking-[0.18em] sm:tracking-[0.2em] uppercase text-white font-medium">Extrait Concentration</h4>
-              <p className="text-[12px] text-white/50 leading-relaxed">25% – 32% pure perfume oils for beast-mode projection</p>
-            </div>
-          </div>
-          <div className="flex items-start sm:flex-col sm:items-center gap-4 sm:gap-2 text-left sm:text-center">
-            <span className="shrink-0 w-10 h-10 sm:w-auto sm:h-auto rounded-full sm:rounded-none border border-amber-300/25 sm:border-0 bg-white/[0.03] sm:bg-transparent flex items-center justify-center">
-              <Compass className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-amber-300/80 sm:mb-1" />
-            </span>
-            <div className="flex flex-col gap-1 sm:gap-2 min-w-0">
-              <h4 className="text-[11px] sm:text-xs tracking-[0.18em] sm:tracking-[0.2em] uppercase text-white font-medium">Rare Botanicals</h4>
-              <p className="text-[12px] text-white/50 leading-relaxed">Sourced from Grasse, Mysore, Madagascar & Bulgaria</p>
-            </div>
-          </div>
-          <div className="flex items-start sm:flex-col sm:items-center gap-4 sm:gap-2 text-left sm:text-center">
-            <span className="shrink-0 w-10 h-10 sm:w-auto sm:h-auto rounded-full sm:rounded-none border border-amber-300/25 sm:border-0 bg-white/[0.03] sm:bg-transparent flex items-center justify-center">
-              <ShieldCheck className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-amber-300/80 sm:mb-1" />
-            </span>
-            <div className="flex flex-col gap-1 sm:gap-2 min-w-0">
-              <h4 className="text-[11px] sm:text-xs tracking-[0.18em] sm:tracking-[0.2em] uppercase text-white font-medium">Bespoke Curing</h4>
-              <p className="text-[12px] text-white/50 leading-relaxed">Aged for 90 days in dark glass casks before bottling</p>
-            </div>
-          </div>
-        </motion.div>
+        {(() => {
+          const DEFAULT_HERO_PILLARS = [
+            {
+              id: "pillar-1",
+              icon: "Award",
+              title: "Extrait Concentration",
+              description: "25% – 32% pure perfume oils for beast-mode projection",
+            },
+            {
+              id: "pillar-2",
+              icon: "Compass",
+              title: "Rare Botanicals",
+              description: "Sourced from Grasse, Mysore, Madagascar & Bulgaria",
+            },
+            {
+              id: "pillar-3",
+              icon: "ShieldCheck",
+              title: "Bespoke Curing",
+              description: "Aged for 90 days in dark glass casks before bottling",
+            },
+          ];
+          const pillars = heroContent.pillars && heroContent.pillars.length > 0
+            ? heroContent.pillars
+            : DEFAULT_HERO_PILLARS;
+          const defaultIcons = [Award, Compass, ShieldCheck];
+          const iconMap = { Award, Compass, ShieldCheck };
+
+          return (
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+              className="mt-12 sm:mt-20 pt-8 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-10 max-w-sm sm:max-w-4xl w-full text-center"
+            >
+              {pillars.map((pillar, idx) => {
+                const Icon = (pillar.icon && iconMap[pillar.icon]) || defaultIcons[idx % defaultIcons.length];
+                return (
+                  <div key={pillar.id || idx} className="flex items-start sm:flex-col sm:items-center gap-4 sm:gap-2 text-left sm:text-center">
+                    <span className="shrink-0 w-10 h-10 sm:w-auto sm:h-auto rounded-full sm:rounded-none border border-amber-300/25 sm:border-0 bg-white/[0.03] sm:bg-transparent flex items-center justify-center">
+                      <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-amber-300/80 sm:mb-1" />
+                    </span>
+                    <div className="flex flex-col gap-1 sm:gap-2 min-w-0">
+                      <h4 className="text-[11px] sm:text-xs tracking-[0.18em] sm:tracking-[0.2em] uppercase text-white font-medium">
+                        {pillar.title}
+                      </h4>
+                      <p className="text-[12px] text-white/50 leading-relaxed">
+                        {pillar.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </motion.div>
+          );
+        })()}
 
       </div>
 

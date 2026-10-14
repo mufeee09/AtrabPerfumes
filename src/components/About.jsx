@@ -13,6 +13,12 @@ export default function About() {
     aboutContent.description1 ||
     "We are passionate curators of the world's most exceptional fragrances. Each scent in our collection is a carefully crafted masterpiece, designed to capture moments, evoke deep memories, and reflect the signature presence of who you are.";
 
+  const philosophyQuote = aboutContent.philosophyQuote || {
+    quote:
+      "True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin.",
+    author: "ATRAB AROMATICS • Master Formulation Philosophy",
+  };
+
   const defaultIcons = [Sparkles, HeartHandshake, Crown];
   const features = (aboutContent.features || []).map((feat, idx) => ({
     ...feat,
@@ -115,10 +121,10 @@ export default function About() {
           className="mt-10 sm:mt-20 px-6 py-8 sm:p-12 rounded-3xl glass-panel-static bg-white/[0.07] text-center max-w-4xl mx-auto border border-amber-300/20"
         >
           <p className="text-sm sm:text-base md:text-lg italic font-serif text-amber-100/90 leading-relaxed">
-            “True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin.”
+            “{philosophyQuote.quote || "True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin."}”
           </p>
           <span className="block mt-4 text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.3em] leading-relaxed text-white/50 font-sans">
-            ATRAB AROMATICS • Master Formulation Philosophy
+            {philosophyQuote.author || "ATRAB AROMATICS • Master Formulation Philosophy"}
           </span>
         </motion.div>
 

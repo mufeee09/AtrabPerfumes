@@ -144,10 +144,21 @@ export default function Footer({ fromColor = "#121214" }) {
               Boutiques
             </h4>
             <ul className="space-y-2.5 sm:space-y-2 leading-snug text-atrab-cream/70 font-light">
-              <li><span className="text-atrab-cream">Mumbai Flagship</span></li>
-              <li className="text-atrab-cream/50">Grant Road East, Mumbai 400007</li>
-              <li className="pt-2"><span className="text-atrab-cream">Melvisharam Atelier</span></li>
-              <li className="text-atrab-cream/50">C. Abdul Hakeem College Rd, 632509</li>
+              {(content?.contact?.locations && content.contact.locations.length > 0) ? (
+                content.contact.locations.map((loc, idx) => (
+                  <React.Fragment key={loc.id || idx}>
+                    <li className={idx > 0 ? "pt-2" : ""}><span className="text-atrab-cream">{loc.name}</span></li>
+                    <li className="text-atrab-cream/50">{loc.address}</li>
+                  </React.Fragment>
+                ))
+              ) : (
+                <>
+                  <li><span className="text-atrab-cream">Mumbai Flagship</span></li>
+                  <li className="text-atrab-cream/50">Grant Road East, Mumbai 400007</li>
+                  <li className="pt-2"><span className="text-atrab-cream">Melvisharam Atelier</span></li>
+                  <li className="text-atrab-cream/50">C. Abdul Hakeem College Rd, 632509</li>
+                </>
+              )}
             </ul>
           </div>
 

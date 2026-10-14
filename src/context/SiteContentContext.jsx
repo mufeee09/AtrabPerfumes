@@ -13,6 +13,11 @@ export const DEFAULT_SITE_CONTENT = {
       { id: "products", name: "The Collection", href: "#products" },
       { id: "contact", name: "Bespoke & Contact", href: "#contact" },
     ],
+    conciergeButton: {
+      label: "Concierge",
+      href: "#contact",
+      enabled: true,
+    },
   },
   hero: {
     pillText: "Where Luxury Meets Legacy",
@@ -22,14 +27,37 @@ export const DEFAULT_SITE_CONTENT = {
       "Artisanal extrait de parfum sculpted with rare botanicals, noble woods, and precious resins. An unforgettable olfactory footprint.",
     primaryCta: "Explore Collection",
     secondaryCta: "Bespoke Consultation",
+    pillars: [
+      {
+        id: "pillar-1",
+        icon: "Award",
+        title: "Extrait Concentration",
+        description: "25% – 32% pure perfume oils for beast-mode projection",
+      },
+      {
+        id: "pillar-2",
+        icon: "Compass",
+        title: "Rare Botanicals",
+        description: "Sourced from Grasse, Mysore, Madagascar & Bulgaria",
+      },
+      {
+        id: "pillar-3",
+        icon: "ShieldCheck",
+        title: "Bespoke Curing",
+        description: "Aged for 90 days in dark glass casks before bottling",
+      },
+    ],
   },
   about: {
     kicker: "Our Story",
     title: "The Alchemy of Rare Distillations",
     description1:
       "Born from a reverent passion for haute perfumery, Atrab Aromatics elevates olfactory artistry to its highest expression. Each creation is handcrafted in limited batches using pure botanical extracts, aged oud wood, and hand-selected blossoms from Grasse, Taif, and Mysore.",
-    description2:
-      "We believe that a bespoke fragrance is an intimate signature — a presence that lingers gracefully in memory long after you have departed the room.",
+    philosophyQuote: {
+      quote:
+        "True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin.",
+      author: "ATRAB AROMATICS • Master Formulation Philosophy",
+    },
     features: [
       {
         id: "feat-1",
@@ -54,11 +82,32 @@ export const DEFAULT_SITE_CONTENT = {
       },
     ],
   },
+  categories: [
+    "Floral Amber",
+    "Fresh Aquatic",
+    "Resinous Oud & Woods",
+    "Woody Oriental",
+    "Extrait de Parfum",
+  ],
   contact: {
     kicker: "Atelier & Concierge",
     title: "Connect With Our Fragrance House",
     subtitle:
       "Allow our master fragrance evaluators to guide your personal scent journey or prepare a bespoke flacon for your collection.",
+    emails: ["atrabaromatics00@gmail.com"],
+    phones: ["+91 63607 51727"],
+    locations: [
+      {
+        id: "loc-1",
+        name: "Mumbai Boutique",
+        address: "11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080",
+      },
+      {
+        id: "loc-2",
+        name: "Melvisharam Boutique",
+        address: "13, Kosa Street, Melvisharam, Ranipet District 632509",
+      },
+    ],
     email: "atrabaromatics00@gmail.com",
     phone: "+91 63607 51727",
     location: "11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080",
@@ -95,7 +144,7 @@ export function SiteContentProvider({ children }) {
     let isMounted = true;
     async function fetchFromFirestore() {
       try {
-        const sections = ["header", "hero", "about", "contact", "footer"];
+        const sections = ["header", "hero", "about", "contact", "footer", "categories"];
         const updates = {};
         let hasAnyUpdate = false;
 
@@ -103,7 +152,8 @@ export function SiteContentProvider({ children }) {
           const docRef = doc(db, "site_content", sec);
           const docSnap = await getDoc(docRef);
           if (docSnap.exists()) {
-            updates[sec] = docSnap.data();
+            const data = docSnap.data();
+            updates[sec] = sec === "categories" && data.items ? data.items : data;
             hasAnyUpdate = true;
           }
         }
@@ -142,10 +192,12 @@ export function SiteContentProvider({ children }) {
   const updateSection = async (sectionKey, newSectionData) => {
     const updated = {
       ...content,
-      [sectionKey]: {
-        ...content[sectionKey],
-        ...newSectionData,
-      },
+      [sectionKey]: Array.isArray(newSectionData)
+        ? newSectionData
+        : {
+            ...content[sectionKey],
+            ...newSectionData,
+          },
     };
 
     setContent(updated);
@@ -162,7 +214,10 @@ export function SiteContentProvider({ children }) {
     // Persist to Cloud Firestore
     try {
       const docRef = doc(db, "site_content", sectionKey);
-      await setDoc(docRef, updated[sectionKey], { merge: true });
+      const dataToSave = Array.isArray(updated[sectionKey])
+        ? { items: updated[sectionKey] }
+        : updated[sectionKey];
+      await setDoc(docRef, dataToSave, { merge: true });
     } catch (err) {
       console.warn(`Could not persist ${sectionKey} to Firestore:`, err);
     }

@@ -7,6 +7,30 @@ export default function Contact() {
   const { content } = useSiteContent();
   const c = content?.contact || {};
 
+  const emailsList = c.emails && c.emails.length > 0
+    ? c.emails
+    : [c.email || "atrabaromatics00@gmail.com"];
+
+  const phonesList = c.phones && c.phones.length > 0
+    ? c.phones
+    : [c.phone || "+91 63607 51727"];
+
+  const defaultLocations = [
+    {
+      id: "loc-1",
+      name: "Mumbai Boutique",
+      address: "11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080",
+    },
+    {
+      id: "loc-2",
+      name: "Melvisharam Boutique",
+      address: "13, Kosa Street, Melvisharam, Ranipet District 632509",
+    },
+  ];
+  const locationsList = c.locations && c.locations.length > 0
+    ? c.locations
+    : defaultLocations;
+
   return (
     <div className="relative">
       
@@ -52,7 +76,7 @@ export default function Contact() {
         </div>
 
         {/* Contact Information 3-Column Glass Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8 items-start">
           
           {/* Card 1: Email Us */}
           <motion.div
@@ -61,7 +85,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center h-full"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <Mail className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
@@ -74,13 +98,19 @@ export default function Contact() {
               Inquiries, bulk bespoke orders & private consultations
             </p>
 
-            <a
-              href={`mailto:${c.email || "atrabaromatics00@gmail.com"}`}
-              className="text-sm font-medium text-amber-200 hover:text-white transition-colors tracking-wide underline underline-offset-4 decoration-amber-300/40 break-all"
-            >
-              {c.email || "atrabaromatics00@gmail.com"}
-            </a>
-            <span className="text-[11px] text-white/40 mt-3 font-mono">
+            <div className="space-y-2.5 w-full">
+              {emailsList.map((em, idx) => (
+                <a
+                  key={idx}
+                  href={`mailto:${em}`}
+                  className="block text-sm font-medium text-amber-200 hover:text-white transition-colors tracking-wide underline underline-offset-4 decoration-amber-300/40 break-all"
+                >
+                  {em}
+                </a>
+              ))}
+            </div>
+
+            <span className="text-[11px] text-white/40 mt-4 font-mono">
               Typical response: within 24 hours
             </span>
           </motion.div>
@@ -92,7 +122,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.15 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center h-full"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <Phone className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
@@ -105,13 +135,19 @@ export default function Contact() {
               Instant fragrance guidance & order dispatch status
             </p>
 
-            <a
-              href={`tel:${(c.phone || "+91 63607 51727").replace(/\s+/g, "")}`}
-              className="text-base font-serif font-bold text-amber-200 hover:text-white transition-colors tracking-wider sm:tracking-widest whitespace-nowrap"
-            >
-              {c.phone || "+91 63607 51727"}
-            </a>
-            <span className="text-[11px] text-white/40 mt-3 font-mono">
+            <div className="space-y-2 w-full">
+              {phonesList.map((ph, idx) => (
+                <a
+                  key={idx}
+                  href={`tel:${ph.replace(/\s+/g, "")}`}
+                  className="block text-base font-serif font-bold text-amber-200 hover:text-white transition-colors tracking-wider sm:tracking-widest whitespace-nowrap"
+                >
+                  {ph}
+                </a>
+              ))}
+            </div>
+
+            <span className="text-[11px] text-white/40 mt-4 font-mono">
               {c.hours || "Mon – Sat: 10:00 AM – 7:00 PM IST"}
             </span>
           </motion.div>
@@ -123,7 +159,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.3 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center h-full"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <MapPin className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
@@ -137,36 +173,16 @@ export default function Contact() {
             </p>
 
             <div className="w-full space-y-3 sm:space-y-4 text-xs text-left">
-              {c.location && !c.location.includes("Heritage Quarter") ? (
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
+              {locationsList.map((loc, idx) => (
+                <div key={loc.id || idx} className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
                   <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                    Atelier & Boutiques
+                    {loc.name || `Boutique Atelier #${idx + 1}`}
                   </p>
                   <p className="text-white/70 leading-relaxed text-[11px]">
-                    {c.location}
+                    {loc.address}
                   </p>
                 </div>
-              ) : (
-                <>
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                      Mumbai Boutique
-                    </p>
-                    <p className="text-white/60 leading-relaxed text-[11px]">
-                      11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                      Melvisharam Boutique
-                    </p>
-                    <p className="text-white/60 leading-relaxed text-[11px]">
-                      13, Kosa Street, Melvisharam, Ranipet District 632509
-                    </p>
-                  </div>
-                </>
-              )}
+              ))}
             </div>
           </motion.div>
 

@@ -25,6 +25,28 @@ export default function Footer({ fromColor = "#121214" }) {
   };
 
   const cleanWhatsappNumber = (f.whatsappNumber || "919967160759").replace(/\D/g, "");
+  const cleanPhoneNumber = (f.directPhone || f.whatsappNumber || "919967160759").replace(/\D/g, "");
+
+  const maisonLinks = f.maisonLinks && f.maisonLinks.length > 0 ? f.maisonLinks : [
+    { label: "Our History & Craft", href: "#about" },
+    { label: "Artisanal Distillation", href: "#about" },
+    { label: "Master Perfumer Vision", href: "#about" },
+    { label: "The Visual Archive", href: "#gallery" },
+  ];
+
+  const creationsLinks = f.creationsLinks && f.creationsLinks.length > 0 ? f.creationsLinks : [
+    { label: "Parfum Pure Concentré", href: "#products" },
+    { label: "Attar Dehn Al Oudh", href: "#products" },
+    { label: "Eau de Parfum", href: "#products" },
+    { label: "Bespoke Flacons", href: "#products" },
+  ];
+
+  const assuranceItems = f.assuranceItems && f.assuranceItems.length > 0 ? f.assuranceItems : [
+    "100% Pure Essential Oils",
+    "Non-Alcoholic Formulations",
+    "Pan-India Secured Delivery",
+    "Authenticity Guaranteed",
+  ];
 
   return (
     <footer
@@ -84,7 +106,7 @@ export default function Footer({ fromColor = "#121214" }) {
 
             {/* Phone */}
             <a
-              href={`tel:+${cleanWhatsappNumber || "919967160759"}`}
+              href={`tel:+${cleanPhoneNumber || "919967160759"}`}
               aria-label="Direct Phone Line"
               className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-atrab-black hover:bg-atrab-gold hover:shadow-[0_0_15px_rgba(212,175,55,0.5)] hover:-translate-y-1 transition-all duration-300"
             >
@@ -117,31 +139,37 @@ export default function Footer({ fromColor = "#121214" }) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-9 sm:gap-8 py-9 sm:py-12 border-b border-white/5 text-xs">
           <div>
             <h4 className="font-cinzel tracking-widest uppercase text-atrab-gold mb-3 sm:mb-4 font-semibold">
-              The Maison
+              {f.maisonTitle || "The Maison"}
             </h4>
             <ul className="space-y-2.5 sm:space-y-2 leading-snug text-atrab-cream/70 font-light">
-              <li><a href="#about" className="hover:text-atrab-gold transition-colors">Our History & Craft</a></li>
-              <li><a href="#about" className="hover:text-atrab-gold transition-colors">Artisanal Distillation</a></li>
-              <li><a href="#about" className="hover:text-atrab-gold transition-colors">Master Perfumer Vision</a></li>
-              <li><a href="#gallery" className="hover:text-atrab-gold transition-colors">The Visual Archive</a></li>
+              {maisonLinks.map((item, idx) => (
+                <li key={idx}>
+                  <a href={item.href || "#about"} className="hover:text-atrab-gold transition-colors">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
             <h4 className="font-cinzel tracking-widest uppercase text-atrab-gold mb-3 sm:mb-4 font-semibold">
-              Creations
+              {f.creationsTitle || "Creations"}
             </h4>
             <ul className="space-y-2.5 sm:space-y-2 leading-snug text-atrab-cream/70 font-light">
-              <li><a href="#products" className="hover:text-atrab-gold transition-colors">Parfum Pure Concentré</a></li>
-              <li><a href="#products" className="hover:text-atrab-gold transition-colors">Attar Dehn Al Oudh</a></li>
-              <li><a href="#products" className="hover:text-atrab-gold transition-colors">Eau de Parfum</a></li>
-              <li><a href="#products" className="hover:text-atrab-gold transition-colors">Bespoke Flacons</a></li>
+              {creationsLinks.map((item, idx) => (
+                <li key={idx}>
+                  <a href={item.href || "#products"} className="hover:text-atrab-gold transition-colors">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
             <h4 className="font-cinzel tracking-widest uppercase text-atrab-gold mb-3 sm:mb-4 font-semibold">
-              Boutiques
+              {f.boutiquesTitle || "Boutiques"}
             </h4>
             <ul className="space-y-2.5 sm:space-y-2 leading-snug text-atrab-cream/70 font-light">
               {(content?.contact?.locations && content.contact.locations.length > 0) ? (
@@ -164,13 +192,15 @@ export default function Footer({ fromColor = "#121214" }) {
 
           <div>
             <h4 className="font-cinzel tracking-widest uppercase text-atrab-gold mb-3 sm:mb-4 font-semibold">
-              Assurance
+              {f.assuranceTitle || "Assurance"}
             </h4>
             <ul className="space-y-2.5 sm:space-y-2 leading-snug text-atrab-cream/70 font-light">
-              <li className="flex items-start gap-1.5"><Sparkles className="w-3 h-3 mt-0.5 shrink-0 text-atrab-gold" /> 100% Pure Essential Oils</li>
-              <li>Non-Alcoholic Formulations</li>
-              <li>Pan-India Secured Delivery</li>
-              <li>Authenticity Guaranteed</li>
+              {assuranceItems.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-1.5">
+                  <Sparkles className="w-3 h-3 mt-0.5 shrink-0 text-atrab-gold" />
+                  <span>{point}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -178,11 +208,11 @@ export default function Footer({ fromColor = "#121214" }) {
         {/* Laser divider line */}
         <div className="laser-divider my-6" />
 
-        {/* Copyright notice */}
+        {/* Copyright notice & tagline */}
         <div className="flex flex-col sm:flex-row items-center justify-between text-center text-xs text-atrab-cream/50 gap-2.5 sm:gap-4">
-          <p>© {currentYear} {f.copyright || "Atrab Aromatics. All rights reserved."}</p>
+          <p>© {currentYear} {f.copyright || "Atrab Aromatics. All Rights Reserved. Crafted for Olfactory Royalty."}</p>
           <p className="font-cinzel tracking-wider text-[10px] sm:text-[11px] text-atrab-gold/80">
-            CRAFTED FOR PERFECTION & ELEGANCE
+            {f.bottomTagline || "CRAFTED FOR PERFECTION & ELEGANCE"}
           </p>
         </div>
       </div>

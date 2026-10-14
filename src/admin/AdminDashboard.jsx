@@ -36,6 +36,7 @@ import { doc, deleteDoc } from "firebase/firestore";
 import { useSiteContent, DEFAULT_SITE_CONTENT } from "../context/SiteContentContext";
 import { getCloudinaryConfig, saveCloudinaryConfig, uploadToCloudinary } from "../utils/cloudinary";
 import ImageUploadField from "./components/ImageUploadField";
+import ConfirmModal from "./components/ConfirmModal";
 
 export default function AdminDashboard({ onLogout, onExitToStore }) {
   // Navigation active tab:
@@ -43,6 +44,80 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   const [activeTab, setActiveTab] = useState("header");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [saveToast, setSaveToast] = useState("");
+
+  // Universal Custom Confirmation Dialogue State
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Confirm",
+    cancelText: "Cancel",
+    type: "danger", // "danger" | "save" | "exit" | "warning"
+    onConfirm: () => {},
+  });
+
+  const requestConfirmation = ({
+    title,
+    message,
+    confirmText = "Confirm",
+    cancelText = "Cancel",
+    type = "danger",
+    onConfirm,
+  }) => {
+    setConfirmModal({
+      isOpen: true,
+      title,
+      message,
+      confirmText,
+      cancelText,
+      type,
+      onConfirm: () => {
+        setConfirmModal((prev) => ({ ...prev, isOpen: false }));
+        if (typeof onConfirm === "function") {
+          onConfirm();
+        }
+      },
+    });
+  };
+
+  const handleViewStoreWithConfirmation = () => {
+    requestConfirmation({
+      title: "Exit Suite & View Store",
+      message:
+        "Proceeding to the public boutique will securely sign out your administrative session. Are you sure you wish to exit?",
+      confirmText: "Sign Out & View Store",
+      cancelText: "Stay in Admin",
+      type: "exit",
+      onConfirm: async () => {
+        try {
+          await auth.signOut();
+        } catch (e) {
+          console.warn("Sign out during view store error:", e);
+        }
+        if (typeof onLogout === "function") onLogout();
+        if (typeof onExitToStore === "function") onExitToStore();
+      },
+    });
+  };
+
+  const handleSignOutWithConfirmation = () => {
+    requestConfirmation({
+      title: "Confirm Admin Sign Out",
+      message:
+        "Are you sure you want to conclude your administrative session? You will need to re-authenticate with 2FA to access the suite again.",
+      confirmText: "Sign Out",
+      cancelText: "Cancel",
+      type: "exit",
+      onConfirm: async () => {
+        try {
+          await auth.signOut();
+        } catch (e) {
+          console.warn("Sign out error:", e);
+        }
+        if (typeof onLogout === "function") onLogout();
+      },
+    });
+  };
 
   const { content, updateSection } = useSiteContent();
 
@@ -121,12 +196,19 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     notifySave(`Category "${cat}" added`);
   };
 
-  const handleDeleteCategory = async (catToDelete) => {
-    if (window.confirm(`Delete category "${catToDelete}"?`)) {
-      const updated = categories.filter((c) => c !== catToDelete);
-      await updateSection("categories", updated);
-      notifySave(`Category "${catToDelete}" removed`);
-    }
+  const handleDeleteCategory = (catToDelete) => {
+    requestConfirmation({
+      title: "Delete Fragrance Category",
+      message: `Are you sure you want to delete category "${catToDelete}"? Existing flacons will keep their current family until updated.`,
+      confirmText: "Delete Category",
+      type: "danger",
+      onConfirm: async () => {
+        const updated = categories.filter((c) => c !== catToDelete);
+        setCategories(updated);
+        await updateSection("categories", updated);
+        notifySave(`Category "${catToDelete}" removed`);
+      },
+    });
   };
 
   // Contact repeatable fields handlers
@@ -141,8 +223,17 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     setContactForm({ ...contactForm, emails, email: emails[0] || "" });
   };
   const handleDeleteEmail = (index) => {
-    const emails = (contactForm.emails || [contactForm.email || ""]).filter((_, i) => i !== index);
-    setContactForm({ ...contactForm, emails, email: emails[0] || "" });
+    const emailVal = (contactForm.emails || [contactForm.email || ""])[index];
+    requestConfirmation({
+      title: "Remove Concierge Email",
+      message: `Are you sure you want to remove ${emailVal ? `"${emailVal}"` : "this email address"} from the concierge contact list?`,
+      confirmText: "Remove Email",
+      type: "danger",
+      onConfirm: () => {
+        const emails = (contactForm.emails || [contactForm.email || ""]).filter((_, i) => i !== index);
+        setContactForm({ ...contactForm, emails, email: emails[0] || "" });
+      },
+    });
   };
 
   const handleAddPhone = () => {
@@ -156,8 +247,17 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     setContactForm({ ...contactForm, phones, phone: phones[0] || "" });
   };
   const handleDeletePhone = (index) => {
-    const phones = (contactForm.phones || [contactForm.phone || ""]).filter((_, i) => i !== index);
-    setContactForm({ ...contactForm, phones, phone: phones[0] || "" });
+    const phoneVal = (contactForm.phones || [contactForm.phone || ""])[index];
+    requestConfirmation({
+      title: "Remove Phone Line",
+      message: `Are you sure you want to remove ${phoneVal ? `"${phoneVal}"` : "this phone number"} from direct contact lines?`,
+      confirmText: "Remove Phone",
+      type: "danger",
+      onConfirm: () => {
+        const phones = (contactForm.phones || [contactForm.phone || ""]).filter((_, i) => i !== index);
+        setContactForm({ ...contactForm, phones, phone: phones[0] || "" });
+      },
+    });
   };
 
   const handleAddLocation = () => {
@@ -175,8 +275,92 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     setContactForm({ ...contactForm, locations, location: locations[0]?.address || "" });
   };
   const handleDeleteLocation = (index) => {
-    const locations = (contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations).filter((_, i) => i !== index);
-    setContactForm({ ...contactForm, locations, location: locations[0]?.address || "" });
+    const loc = (contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations)[index];
+    requestConfirmation({
+      title: "Remove Atelier Location",
+      message: `Are you sure you want to remove ${loc?.name ? `"${loc.name}"` : "this location"} from your boutique ateliers?`,
+      confirmText: "Remove Location",
+      type: "danger",
+      onConfirm: () => {
+        const locations = (contactForm.locations || DEFAULT_SITE_CONTENT.contact.locations).filter((_, i) => i !== index);
+        setContactForm({ ...contactForm, locations, location: locations[0]?.address || "" });
+      },
+    });
+  };
+
+  // Footer Column 1: Maison Links Handlers
+  const handleAddMaisonLink = () => {
+    const links = [...(footerForm.maisonLinks || DEFAULT_SITE_CONTENT.footer.maisonLinks)];
+    links.push({ label: "", href: "#about" });
+    setFooterForm({ ...footerForm, maisonLinks: links });
+  };
+  const handleUpdateMaisonLink = (index, field, value) => {
+    const links = [...(footerForm.maisonLinks || DEFAULT_SITE_CONTENT.footer.maisonLinks)];
+    links[index] = { ...links[index], [field]: value };
+    setFooterForm({ ...footerForm, maisonLinks: links });
+  };
+  const handleDeleteMaisonLink = (index) => {
+    const item = (footerForm.maisonLinks || DEFAULT_SITE_CONTENT.footer.maisonLinks)[index];
+    requestConfirmation({
+      title: "Remove Maison Link",
+      message: `Are you sure you want to remove "${item?.label || "this link"}" from The Maison column?`,
+      confirmText: "Remove Link",
+      type: "danger",
+      onConfirm: () => {
+        const links = (footerForm.maisonLinks || DEFAULT_SITE_CONTENT.footer.maisonLinks).filter((_, i) => i !== index);
+        setFooterForm({ ...footerForm, maisonLinks: links });
+      },
+    });
+  };
+
+  // Footer Column 2: Creations Links Handlers
+  const handleAddCreationsLink = () => {
+    const links = [...(footerForm.creationsLinks || DEFAULT_SITE_CONTENT.footer.creationsLinks)];
+    links.push({ label: "", href: "#products" });
+    setFooterForm({ ...footerForm, creationsLinks: links });
+  };
+  const handleUpdateCreationsLink = (index, field, value) => {
+    const links = [...(footerForm.creationsLinks || DEFAULT_SITE_CONTENT.footer.creationsLinks)];
+    links[index] = { ...links[index], [field]: value };
+    setFooterForm({ ...footerForm, creationsLinks: links });
+  };
+  const handleDeleteCreationsLink = (index) => {
+    const item = (footerForm.creationsLinks || DEFAULT_SITE_CONTENT.footer.creationsLinks)[index];
+    requestConfirmation({
+      title: "Remove Creations Link",
+      message: `Are you sure you want to remove "${item?.label || "this link"}" from the Creations column?`,
+      confirmText: "Remove Link",
+      type: "danger",
+      onConfirm: () => {
+        const links = (footerForm.creationsLinks || DEFAULT_SITE_CONTENT.footer.creationsLinks).filter((_, i) => i !== index);
+        setFooterForm({ ...footerForm, creationsLinks: links });
+      },
+    });
+  };
+
+  // Footer Column 4: Assurance Items Handlers
+  const handleAddAssuranceItem = () => {
+    const items = [...(footerForm.assuranceItems || DEFAULT_SITE_CONTENT.footer.assuranceItems)];
+    items.push("");
+    setFooterForm({ ...footerForm, assuranceItems: items });
+  };
+  const handleUpdateAssuranceItem = (index, value) => {
+    const items = [...(footerForm.assuranceItems || DEFAULT_SITE_CONTENT.footer.assuranceItems)];
+    items[index] = value;
+    setFooterForm({ ...footerForm, assuranceItems: items });
+  };
+  const handleDeleteAssuranceItem = (index) => {
+    const item = (footerForm.assuranceItems || DEFAULT_SITE_CONTENT.footer.assuranceItems)[index];
+    requestConfirmation({
+      title: "Remove Assurance Point",
+      message: `Are you sure you want to remove "${item || "this point"}" from the Assurance column?`,
+      confirmText: "Remove Point",
+      type: "danger",
+      onConfirm: () => {
+        const items = (footerForm.assuranceItems || DEFAULT_SITE_CONTENT.footer.assuranceItems).filter((_, i) => i !== index);
+        setFooterForm({ ...footerForm, assuranceItems: items });
+      },
+    });
   };
 
   // New Header Link Form
@@ -187,36 +371,76 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
     setTimeout(() => setSaveToast(""), 3500);
   };
 
-  /* ---------------- Save Handlers ---------------- */
+  /* ---------------- Save Handlers with Confirmation ---------------- */
 
-  const handleSaveHeader = async (e) => {
-    e.preventDefault();
-    await updateSection("header", headerForm);
-    notifySave("Header & Navigation");
+  const handleSaveHeader = (e) => {
+    if (e) e.preventDefault();
+    requestConfirmation({
+      title: "Save Header & Navigation",
+      message: "Are you sure you want to publish updated header navigation, logo, and concierge button live to the storefront?",
+      confirmText: "Publish Live",
+      type: "save",
+      onConfirm: async () => {
+        await updateSection("header", headerForm);
+        notifySave("Header & Navigation");
+      },
+    });
   };
 
-  const handleSaveHero = async (e) => {
-    e.preventDefault();
-    await updateSection("hero", heroForm);
-    notifySave("Hero Section");
+  const handleSaveHero = (e) => {
+    if (e) e.preventDefault();
+    requestConfirmation({
+      title: "Save Hero Showcase",
+      message: "Are you sure you want to publish updated hero editorial headlines, call-to-actions, and 3 trust pillars?",
+      confirmText: "Publish Live",
+      type: "save",
+      onConfirm: async () => {
+        await updateSection("hero", heroForm);
+        notifySave("Hero Section");
+      },
+    });
   };
 
-  const handleSaveAbout = async (e) => {
-    e.preventDefault();
-    await updateSection("about", aboutForm);
-    notifySave("About Section");
+  const handleSaveAbout = (e) => {
+    if (e) e.preventDefault();
+    requestConfirmation({
+      title: "Save About Maison",
+      message: "Are you sure you want to publish updated Maison history, pillars, and formulation quote live?",
+      confirmText: "Publish Live",
+      type: "save",
+      onConfirm: async () => {
+        await updateSection("about", aboutForm);
+        notifySave("About Section");
+      },
+    });
   };
 
-  const handleSaveContact = async (e) => {
-    e.preventDefault();
-    await updateSection("contact", contactForm);
-    notifySave("Contact & Atelier Details");
+  const handleSaveContact = (e) => {
+    if (e) e.preventDefault();
+    requestConfirmation({
+      title: "Save Contact Details",
+      message: "Are you sure you want to publish updated concierge emails, direct lines, and atelier locations?",
+      confirmText: "Publish Live",
+      type: "save",
+      onConfirm: async () => {
+        await updateSection("contact", contactForm);
+        notifySave("Contact & Atelier Details");
+      },
+    });
   };
 
-  const handleSaveFooter = async (e) => {
-    e.preventDefault();
-    await updateSection("footer", footerForm);
-    notifySave("Footer Configuration");
+  const handleSaveFooter = (e) => {
+    if (e) e.preventDefault();
+    requestConfirmation({
+      title: "Save Footer Configuration",
+      message: "Are you sure you want to publish updated footer insignia, social handles, 4 editorial columns, and assurance items?",
+      confirmText: "Publish Live",
+      type: "save",
+      onConfirm: async () => {
+        await updateSection("footer", footerForm);
+        notifySave("Footer Configuration");
+      },
+    });
   };
 
   /* Header Links Reordering & Management */
@@ -230,8 +454,17 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   };
 
   const deleteLink = (index) => {
-    const links = headerForm.links.filter((_, i) => i !== index);
-    setHeaderForm({ ...headerForm, links });
+    const link = headerForm.links[index];
+    requestConfirmation({
+      title: "Remove Navigation Link",
+      message: `Are you sure you want to remove "${link?.name || "this link"}" from the boutique navigation header?`,
+      confirmText: "Remove Link",
+      type: "danger",
+      onConfirm: () => {
+        const links = headerForm.links.filter((_, i) => i !== index);
+        setHeaderForm({ ...headerForm, links });
+      },
+    });
   };
 
   const addLink = () => {
@@ -262,45 +495,56 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
 
   const handleSaveProduct = (e) => {
     e.preventDefault();
-    const formatted = {
-      id: productForm.id || `flacon-${Date.now()}`,
-      name: productForm.name,
-      tagline: productForm.tagline,
-      description: productForm.description,
-      family: productForm.family,
-      category: productForm.category || categories[0] || "Floral Amber",
-      concentration: productForm.concentration,
-      longevity: productForm.longevity,
-      sillage: productForm.sillage,
-      badge: productForm.badge,
-      image: productForm.image || "/images/641460.webp",
-      volumePricing: {
-        "30ml": Number(productForm.price30) || 129,
-        "50ml": Number(productForm.price50) || 199,
-        "100ml": Number(productForm.price100) || 349,
-      },
-      notes: {
-        top: productForm.topNotes.split(",").map((n) => n.trim()).filter(Boolean),
-        heart: productForm.heartNotes.split(",").map((n) => n.trim()).filter(Boolean),
-        base: productForm.baseNotes.split(",").map((n) => n.trim()).filter(Boolean),
-      },
-      features: [
-        productForm.concentration,
-        productForm.longevity,
-        productForm.sillage,
-      ],
-    };
+    const isEdit = Boolean(editingProduct);
+    requestConfirmation({
+      title: isEdit ? "Save Flacon Modifications" : "Introduce New Flacon",
+      message: isEdit
+        ? `Are you sure you want to save modifications to "${productForm.name}"?`
+        : `Are you sure you want to introduce "${productForm.name}" to the live boutique?`,
+      confirmText: isEdit ? "Save Flacon" : "Create Flacon",
+      type: "save",
+      onConfirm: () => {
+        const formatted = {
+          id: productForm.id || `flacon-${Date.now()}`,
+          name: productForm.name,
+          tagline: productForm.tagline,
+          description: productForm.description,
+          family: productForm.family,
+          category: productForm.category || categories[0] || "Floral Amber",
+          concentration: productForm.concentration,
+          longevity: productForm.longevity,
+          sillage: productForm.sillage,
+          badge: productForm.badge,
+          image: productForm.image || "/images/641460.webp",
+          volumePricing: {
+            "30ml": Number(productForm.price30) || 129,
+            "50ml": Number(productForm.price50) || 199,
+            "100ml": Number(productForm.price100) || 349,
+          },
+          notes: {
+            top: productForm.topNotes.split(",").map((n) => n.trim()).filter(Boolean),
+            heart: productForm.heartNotes.split(",").map((n) => n.trim()).filter(Boolean),
+            base: productForm.baseNotes.split(",").map((n) => n.trim()).filter(Boolean),
+          },
+          features: [
+            productForm.concentration,
+            productForm.longevity,
+            productForm.sillage,
+          ],
+        };
 
-    let updated;
-    if (editingProduct) {
-      updated = productsList.map((p) => (p.id === editingProduct.id ? formatted : p));
-    } else {
-      updated = [formatted, ...productsList];
-    }
+        let updated;
+        if (editingProduct) {
+          updated = productsList.map((p) => (p.id === editingProduct.id ? formatted : p));
+        } else {
+          updated = [formatted, ...productsList];
+        }
 
-    persistProducts(updated);
-    setIsProductModalOpen(false);
-    notifySave(`Flacon "${productForm.name}"`);
+        persistProducts(updated);
+        setIsProductModalOpen(false);
+        notifySave(`Flacon "${productForm.name}"`);
+      },
+    });
   };
 
   const handleOpenAddProduct = () => {
@@ -352,38 +596,54 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
   };
 
   const handleDeleteProduct = (id) => {
-    if (window.confirm("Are you sure you want to remove this fragrance flacon?")) {
-      const updated = productsList.filter((p) => p.id !== id);
-      persistProducts(updated);
-      notifySave("Product removed");
-    }
+    const prod = productsList.find((p) => p.id === id);
+    requestConfirmation({
+      title: "Delete Fragrance Flacon",
+      message: `Are you sure you want to permanently remove "${prod?.name || "this fragrance"}" from the boutique collection?`,
+      confirmText: "Delete Flacon",
+      type: "danger",
+      onConfirm: () => {
+        const updated = productsList.filter((p) => p.id !== id);
+        persistProducts(updated);
+        notifySave("Product removed");
+      },
+    });
   };
 
   /* Cloudinary Test Connection */
-  const handleTestCloudinary = async () => {
-    setTestingCloudinary(true);
-    setCloudinaryStatus("");
-    try {
-      saveCloudinaryConfig(cloudinaryForm);
-      // Create a tiny 1x1 transparent PNG blob for test upload
-      const byteCharacters = atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const testBlob = new Blob([byteArray], { type: "image/png" });
+  const handleTestCloudinary = () => {
+    requestConfirmation({
+      title: "Save Cloudinary Credentials",
+      message: "Are you sure you want to save and test these Cloudinary integration credentials?",
+      confirmText: "Save & Test",
+      type: "save",
+      onConfirm: async () => {
+        setTestingCloudinary(true);
+        setCloudinaryStatus("");
+        try {
+          saveCloudinaryConfig(cloudinaryForm);
+          // Create a tiny 1x1 transparent PNG blob for test upload
+          const byteCharacters = atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const testBlob = new Blob([byteArray], { type: "image/png" });
 
-      const res = await uploadToCloudinary(testBlob);
-      if (res.url) {
-        setCloudinaryStatus("success");
-      }
-    } catch (err) {
-      console.error("Cloudinary test error:", err);
-      setCloudinaryStatus(err.message || "Connection failed. Please check preset and cloud name.");
-    } finally {
-      setTestingCloudinary(false);
-    }
+          const res = await uploadToCloudinary(testBlob);
+          if (res.url) {
+            setCloudinaryStatus("success");
+            notifySave("Cloudinary Settings");
+          }
+        } catch (err) {
+          console.error("Cloudinary test error:", err);
+          setCloudinaryStatus(err.message || "Connection failed. Please check preset and cloud name.");
+        } finally {
+          setTestingCloudinary(false);
+        }
+      },
+    });
   };
 
   /* 2FA Reconfiguration */
@@ -482,6 +742,18 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
         </div>
       )}
 
+      {/* Custom Confirmation Dialogue Modal */}
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        cancelText={confirmModal.cancelText}
+        type={confirmModal.type}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
+
       {/* ---------------- MOBILE TOP BAR ---------------- */}
       <div className="md:hidden flex items-center justify-between p-4 bg-[#191a1e] border-b border-white/10 sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
@@ -490,8 +762,8 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={onExitToStore}
-            className="p-2 rounded-full bg-white/5 border border-white/10 text-white text-xs"
+            onClick={handleViewStoreWithConfirmation}
+            className="p-2 rounded-full bg-white/5 border border-white/10 text-white text-xs cursor-pointer hover:bg-white/10"
             title="View Store"
           >
             <ExternalLink className="w-4 h-4" />
@@ -579,7 +851,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
         {/* Sidebar Footer with Quick Links */}
         <div className="p-4 border-t border-white/10 space-y-2 bg-black/20">
           <button
-            onClick={onExitToStore}
+            onClick={handleViewStoreWithConfirmation}
             className="w-full py-2.5 px-3.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-white text-xs font-mono flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
@@ -619,7 +891,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={onExitToStore}
+              onClick={handleViewStoreWithConfirmation}
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs uppercase tracking-wider font-mono transition-colors cursor-pointer"
             >
               <span>View Store</span>
@@ -1605,10 +1877,11 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
           {/* ==================== 6. FOOTER SECTION ==================== */}
           {activeTab === "footer" && (
             <form onSubmit={handleSaveFooter} className="space-y-6">
+              {/* Card 1: Brand Insignia & Inscription */}
               <div className="p-6 sm:p-8 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-6">
                 <h3 className="font-serif text-lg text-white pb-3 border-b border-white/10 flex items-center gap-2">
-                  <Compass className="w-5 h-5 text-amber-300" />
-                  Footer Brand Motto & Social Links
+                  <Sparkles className="w-5 h-5 text-amber-300" />
+                  Footer Brand Insignia & Royal Inscription
                 </h3>
 
                 <ImageUploadField
@@ -1620,37 +1893,102 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Brand Name Inscription
+                    </label>
+                    <input
+                      type="text"
+                      value={footerForm.brandName || ""}
+                      placeholder="ATRAB AROMATICS"
+                      onChange={(e) => setFooterForm({ ...footerForm, brandName: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-serif text-xs outline-none focus:border-amber-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
                       Motto / Subtitle
                     </label>
                     <input
                       type="text"
-                      value={footerForm.motto}
+                      value={footerForm.motto || ""}
+                      placeholder="Where Luxury Meets Legacy"
                       onChange={(e) => setFooterForm({ ...footerForm, motto: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-serif italic text-xs outline-none focus:border-amber-300"
                     />
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
                   <div>
                     <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
                       Copyright Notice
                     </label>
                     <input
                       type="text"
-                      value={footerForm.copyright}
+                      value={footerForm.copyright || ""}
+                      placeholder="Atrab Aromatics. All Rights Reserved. Crafted for Olfactory Royalty."
                       onChange={(e) => setFooterForm({ ...footerForm, copyright: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-mono text-xs outline-none focus:border-amber-300"
                     />
                   </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Bottom Right Tagline Accent
+                    </label>
+                    <input
+                      type="text"
+                      value={footerForm.bottomTagline || ""}
+                      placeholder="CRAFTED FOR PERFECTION & ELEGANCE"
+                      onChange={(e) => setFooterForm({ ...footerForm, bottomTagline: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-amber-200 font-mono text-xs outline-none focus:border-amber-300"
+                    />
+                  </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+              {/* Card 2: Social Channels & Direct Helpline */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-6">
+                <h3 className="font-serif text-lg text-white pb-3 border-b border-white/10 flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-amber-300" />
+                  Social Channels & Direct Helpline
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
                       Instagram Profile URL
                     </label>
                     <input
                       type="url"
-                      value={footerForm.instagramUrl}
+                      value={footerForm.instagramUrl || ""}
+                      placeholder="https://www.instagram.com/atrab_aromatics"
                       onChange={(e) => setFooterForm({ ...footerForm, instagramUrl: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      WhatsApp Direct Number
+                    </label>
+                    <input
+                      type="text"
+                      value={footerForm.whatsappNumber || ""}
+                      placeholder="+916360751727"
+                      onChange={(e) => setFooterForm({ ...footerForm, whatsappNumber: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
+                      Direct Phone Helpline (Phone Icon)
+                    </label>
+                    <input
+                      type="text"
+                      value={footerForm.directPhone || ""}
+                      placeholder="+91 63607 51727"
+                      onChange={(e) => setFooterForm({ ...footerForm, directPhone: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
                     />
                   </div>
@@ -1660,21 +1998,251 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
                     </label>
                     <input
                       type="url"
-                      value={footerForm.facebookUrl}
+                      value={footerForm.facebookUrl || ""}
+                      placeholder="https://facebook.com"
                       onChange={(e) => setFooterForm({ ...footerForm, facebookUrl: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Card 3: 4 Cartier Editorial Columns */}
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#191a1e]/80 border border-white/10 space-y-6">
+                <h3 className="font-serif text-lg text-white pb-3 border-b border-white/10 flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-amber-300" />
+                  Four Cartier Editorial Columns
+                </h3>
+
+                {/* Column 1: The Maison */}
+                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                        Column 1
+                      </span>
+                      <h4 className="font-serif text-sm text-white">The Maison Links</h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddMaisonLink}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer self-start sm:self-auto"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Link</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                        Column Title
+                      </label>
+                      <input
+                        type="text"
+                        value={footerForm.maisonTitle || "The Maison"}
+                        onChange={(e) => setFooterForm({ ...footerForm, maisonTitle: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {(footerForm.maisonLinks || DEFAULT_SITE_CONTENT.footer.maisonLinks).map((link, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={link.label || ""}
+                          placeholder="Link Label (e.g. Our History & Craft)"
+                          onChange={(e) => handleUpdateMaisonLink(idx, "label", e.target.value)}
+                          className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                        />
+                        <input
+                          type="text"
+                          value={link.href || ""}
+                          placeholder="#about"
+                          onChange={(e) => handleUpdateMaisonLink(idx, "href", e.target.value)}
+                          className="w-28 sm:w-36 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                        />
+                        {(footerForm.maisonLinks?.length > 1 || idx > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMaisonLink(idx)}
+                            className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                            title="Remove Link"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 2: Creations */}
+                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                        Column 2
+                      </span>
+                      <h4 className="font-serif text-sm text-white">Creations Links</h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddCreationsLink}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer self-start sm:self-auto"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Link</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                        Column Title
+                      </label>
+                      <input
+                        type="text"
+                        value={footerForm.creationsTitle || "Creations"}
+                        onChange={(e) => setFooterForm({ ...footerForm, creationsTitle: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {(footerForm.creationsLinks || DEFAULT_SITE_CONTENT.footer.creationsLinks).map((link, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={link.label || ""}
+                          placeholder="Link Label (e.g. Parfum Pure Concentré)"
+                          onChange={(e) => handleUpdateCreationsLink(idx, "label", e.target.value)}
+                          className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                        />
+                        <input
+                          type="text"
+                          value={link.href || ""}
+                          placeholder="#products"
+                          onChange={(e) => handleUpdateCreationsLink(idx, "href", e.target.value)}
+                          className="w-28 sm:w-36 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                        />
+                        {(footerForm.creationsLinks?.length > 1 || idx > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCreationsLink(idx)}
+                            className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                            title="Remove Link"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Column 3: Boutiques */}
+                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-white/5">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                        Column 3
+                      </span>
+                      <h4 className="font-serif text-sm text-white">Boutiques Column</h4>
+                    </div>
+                    <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                      Auto-Synced from Contact Ateliers
+                    </span>
+                  </div>
+
                   <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-white/70 font-mono mb-2">
-                      WhatsApp Number
+                    <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                      Column Title
                     </label>
                     <input
                       type="text"
-                      value={footerForm.whatsappNumber}
-                      onChange={(e) => setFooterForm({ ...footerForm, whatsappNumber: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-xs font-mono outline-none focus:border-amber-300"
+                      value={footerForm.boutiquesTitle || "Boutiques"}
+                      onChange={(e) => setFooterForm({ ...footerForm, boutiquesTitle: e.target.value })}
+                      className="w-full sm:w-1/2 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
                     />
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-white/60">
+                    <p>
+                      The boutiques listed in the footer are automatically synchronized with the Maison Atelier Locations configured in your Contact tab.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("contact")}
+                      className="shrink-0 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-xs flex items-center gap-1.5 transition-all cursor-pointer self-start sm:self-auto"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Manage Ateliers</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Column 4: Assurance */}
+                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                        Column 4
+                      </span>
+                      <h4 className="font-serif text-sm text-white">Assurance Points</h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddAssuranceItem}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 hover:bg-amber-400/20 text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer self-start sm:self-auto"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Point</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-white/60 font-mono mb-1">
+                        Column Title
+                      </label>
+                      <input
+                        type="text"
+                        value={footerForm.assuranceTitle || "Assurance"}
+                        onChange={(e) => setFooterForm({ ...footerForm, assuranceTitle: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {(footerForm.assuranceItems || DEFAULT_SITE_CONTENT.footer.assuranceItems).map((point, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <div className="p-2 text-amber-300">
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </div>
+                        <input
+                          type="text"
+                          value={point}
+                          placeholder="e.g. 100% Pure Essential Oils"
+                          onChange={(e) => handleUpdateAssuranceItem(idx, e.target.value)}
+                          className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/10 text-white text-xs outline-none focus:border-amber-300"
+                        />
+                        {(footerForm.assuranceItems?.length > 1 || idx > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAssuranceItem(idx)}
+                            className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                            title="Remove Point"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1866,7 +2434,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
 
               <button
                 type="button"
-                onClick={onLogout}
+                onClick={handleSignOutWithConfirmation}
                 className="w-full py-4 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-200 font-mono text-xs uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-lg hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
               >
                 <LogOut className="w-4 h-4 text-red-400" />

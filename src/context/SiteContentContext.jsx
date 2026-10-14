@@ -117,10 +117,35 @@ export const DEFAULT_SITE_CONTENT = {
     logo: "/logos/logo.png",
     brandName: "ATRAB AROMATICS",
     motto: "Where Luxury Meets Legacy",
-    copyright: "Atrab Aromatics. All Rights Reserved. Crafted for Olfactory Royalty.",
+    directPhone: "+91 63607 51727",
+    whatsappNumber: "+916360751727",
     instagramUrl: "https://www.instagram.com/atrab_aromatics",
     facebookUrl: "https://facebook.com",
-    whatsappNumber: "+916360751727",
+    copyright: "Atrab Aromatics. All Rights Reserved. Crafted for Olfactory Royalty.",
+    bottomTagline: "CRAFTED FOR PERFECTION & ELEGANCE",
+    // 4 Columns
+    maisonTitle: "The Maison",
+    maisonLinks: [
+      { label: "Our History & Craft", href: "#about" },
+      { label: "Artisanal Distillation", href: "#about" },
+      { label: "Master Perfumer Vision", href: "#about" },
+      { label: "The Visual Archive", href: "#gallery" },
+    ],
+    creationsTitle: "Creations",
+    creationsLinks: [
+      { label: "Parfum Pure Concentré", href: "#products" },
+      { label: "Attar Dehn Al Oudh", href: "#products" },
+      { label: "Eau de Parfum", href: "#products" },
+      { label: "Bespoke Flacons", href: "#products" },
+    ],
+    boutiquesTitle: "Boutiques",
+    assuranceTitle: "Assurance",
+    assuranceItems: [
+      "100% Pure Essential Oils",
+      "Non-Alcoholic Formulations",
+      "Pan-India Secured Delivery",
+      "Authenticity Guaranteed",
+    ],
   },
 };
 

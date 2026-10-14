@@ -8,6 +8,8 @@ import { auth } from "../firebase/config";
 import { signOut } from "firebase/auth";
 
 export default function AdminPortal({ onExitToStore }) {
+  const [currentUser, setCurrentUser] = useState(null);
+
   // Session authentication check
   const [step, setStep] = useState(() => {
     try {
@@ -18,7 +20,8 @@ export default function AdminPortal({ onExitToStore }) {
     }
   });
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (userData) => {
+    setCurrentUser(userData);
     setStep("2fa");
   };
 
@@ -42,10 +45,17 @@ export default function AdminPortal({ onExitToStore }) {
     } catch (e) {
       console.error("Session storage error:", e);
     }
+    setCurrentUser(null);
     setStep("login");
   };
 
-  const handleCancel2FA = () => {
+  const handleCancel2FA = async () => {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.error("Firebase signOut error:", e);
+    }
+    setCurrentUser(null);
     setStep("login");
   };
 
@@ -87,6 +97,7 @@ export default function AdminPortal({ onExitToStore }) {
             )}
             {step === "2fa" && (
               <AdminTwoFactor
+                user={currentUser}
                 onVerifySuccess={handleTwoFactorSuccess}
                 onCancel={handleCancel2FA}
               />

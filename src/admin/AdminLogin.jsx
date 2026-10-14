@@ -4,8 +4,8 @@ import { auth } from "../firebase/config";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 
 export default function AdminLogin({ onLoginSuccess }) {
-  const [email, setEmail] = useState("admin@atrabaromatics.com");
-  const [password, setPassword] = useState("Atrab@Admin2026!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [error, setError] = useState("");
@@ -19,22 +19,27 @@ export default function AdminLogin({ onLoginSuccess }) {
     setIsSubmitting(true);
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password;
+
+    // Clear input fields immediately once verify is clicked as requested
+    setEmail("");
+    setPassword("");
 
     try {
       if (isRegisterMode) {
-        // Register administrative account
-        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        // Register administrative account in Firebase
+        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword);
         setIsSubmitting(false);
-        setNotice("Admin account initialized successfully in Firebase. Proceeding to 2FA...");
+        setNotice("Admin account initialized successfully in Firebase. Proceeding to 2FA setup...");
         setTimeout(() => {
           onLoginSuccess({
             email: userCredential.user.email,
             uid: userCredential.user.uid,
           });
-        }, 800);
+        }, 700);
       } else {
         // Sign in with Firebase
-        const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
         setIsSubmitting(false);
         onLoginSuccess({
           email: userCredential.user.email,
@@ -93,7 +98,7 @@ export default function AdminLogin({ onLoginSuccess }) {
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+        <form onSubmit={handleSubmit} className="space-y-5 relative z-10" autoComplete="off">
           {error && (
             <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
@@ -120,9 +125,10 @@ export default function AdminLogin({ onLoginSuccess }) {
               <input
                 type="email"
                 required
+                autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@atrabaromatics.com"
+                placeholder="Enter admin email address"
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/30 text-xs tracking-wide focus:border-amber-300/80 focus:bg-white/[0.08] outline-none transition-all"
               />
             </div>
@@ -140,9 +146,10 @@ export default function AdminLogin({ onLoginSuccess }) {
               <input
                 type={showPassword ? "text" : "password"}
                 required
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="Enter password"
                 className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/30 text-xs tracking-wide focus:border-amber-300/80 focus:bg-white/[0.08] outline-none transition-all"
               />
               <button

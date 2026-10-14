@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { ShieldCheck, QrCode, Copy, Check, ArrowRight, AlertCircle, RefreshCw, Key } from "lucide-react";
+import { ShieldCheck, QrCode, Copy, Check, ArrowRight, AlertCircle, RefreshCw, Key, User } from "lucide-react";
 import { generateBase32Secret, generateTOTPUri, getQRCodeUrl, verifyTOTPCode } from "../utils/totp";
 import { auth, db } from "../firebase/config";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 
-export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
-  const [savedSecret, setSavedSecret] = useState(() => {
-    return localStorage.getItem("atrab_admin_2fa_secret") || "";
-  });
+export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
+  const activeUser = user || auth.currentUser;
+  const adminEmail = activeUser?.email || auth.currentUser?.email || "";
+  const adminUid = activeUser?.uid || auth.currentUser?.uid || "";
+
+  // Always start with empty secret until loaded specifically for this adminUid
+  const [savedSecret, setSavedSecret] = useState("");
   const [isLoadingSecret, setIsLoadingSecret] = useState(true);
   const [setupSecret, setSetupSecret] = useState("");
   const [qrCodeUrl, setQrCodeUrl] = useState("");
@@ -17,39 +20,44 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
   const [copied, setCopied] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
 
-  const adminEmail = auth.currentUser?.email || "admin@atrabaromatics.com";
-  const adminUid = auth.currentUser?.uid || "master_admin";
-
-  // Check Firestore for 2FA configuration
+  // Load 2FA status strictly scoped to THIS admin's UID from Firestore
   useEffect(() => {
+    if (!adminUid) {
+      return;
+    }
+
     let isMounted = true;
 
     async function load2FASecret() {
+      setIsLoadingSecret(true);
+      setError("");
+      setCode("");
+
+      // Purge any legacy shared localStorage key that previously caused cross-admin collision
+      localStorage.removeItem("atrab_admin_2fa_secret");
+
       try {
         const securityDocRef = doc(db, "admin_security", adminUid);
         const docSnap = await getDoc(securityDocRef);
 
         if (isMounted) {
-          if (docSnap.exists() && docSnap.data().secret) {
+          if (docSnap.exists() && docSnap.data().secret && docSnap.data().isConfigured) {
             const secretFromDb = docSnap.data().secret;
             setSavedSecret(secretFromDb);
-            localStorage.setItem("atrab_admin_2fa_secret", secretFromDb);
+            localStorage.setItem(`atrab_2fa_${adminUid}`, secretFromDb);
           } else {
-            // Check fallback in localStorage
-            const localSecret = localStorage.getItem("atrab_admin_2fa_secret");
-            if (localSecret) {
-              setSavedSecret(localSecret);
-            } else {
-              setSavedSecret("");
-            }
+            // This specific admin user has NEVER configured 2FA yet!
+            setSavedSecret("");
+            localStorage.removeItem(`atrab_2fa_${adminUid}`);
           }
           setIsLoadingSecret(false);
         }
       } catch (err) {
-        console.warn("Could not retrieve 2FA from Firestore, falling back to local:", err);
+        console.warn("Could not retrieve 2FA from Firestore for uid:", adminUid, err);
         if (isMounted) {
-          const localSecret = localStorage.getItem("atrab_admin_2fa_secret") || "";
-          setSavedSecret(localSecret);
+          // Fall back only to THIS adminUid's personal cache
+          const cachedSecret = localStorage.getItem(`atrab_2fa_${adminUid}`) || "";
+          setSavedSecret(cachedSecret);
           setIsLoadingSecret(false);
         }
       }
@@ -63,8 +71,9 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
 
   const isSetupMode = !savedSecret;
 
+  // Generate unique secret & QR code for this specific admin email when in setup mode
   useEffect(() => {
-    if (!isLoadingSecret && isSetupMode) {
+    if (!isLoadingSecret && isSetupMode && adminEmail) {
       const secret = generateBase32Secret(16);
       setSetupSecret(secret);
       const uri = generateTOTPUri(secret, adminEmail, "Atrab Aromatics");
@@ -95,7 +104,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
       const isValid = await verifyTOTPCode(activeSecret, code);
 
       if (isValid) {
-        // Save to Firestore and localStorage
+        // Save to Firestore strictly under this admin's UID
         try {
           const securityDocRef = doc(db, "admin_security", adminUid);
           await setDoc(
@@ -112,12 +121,13 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
           console.warn("Could not save 2FA to Firestore:", dbErr);
         }
 
-        localStorage.setItem("atrab_admin_2fa_secret", activeSecret);
+        // Cache strictly scoped to this UID
+        localStorage.setItem(`atrab_2fa_${adminUid}`, activeSecret);
         setIsVerifying(false);
         onVerifySuccess();
       } else {
         setIsVerifying(false);
-        setError("Invalid authentication code. Please check your authenticator app and try again.");
+        setError("Invalid authentication code. Please check the code in your authenticator app for this email.");
       }
     } catch (err) {
       console.error("2FA Verification error:", err);
@@ -127,13 +137,14 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
   };
 
   const handleReset2FA = async () => {
-    if (window.confirm("Are you sure you want to reconfigure your 2-Factor Authenticator?")) {
+    if (window.confirm(`Are you sure you want to reconfigure 2FA for ${adminEmail}?`)) {
       try {
         const securityDocRef = doc(db, "admin_security", adminUid);
         await deleteDoc(securityDocRef);
       } catch (err) {
         console.warn("Could not clear 2FA from Firestore:", err);
       }
+      localStorage.removeItem(`atrab_2fa_${adminUid}`);
       localStorage.removeItem("atrab_admin_2fa_secret");
       setSavedSecret("");
       setCode("");
@@ -144,11 +155,14 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
   if (isLoadingSecret) {
     return (
       <div className="w-full max-w-md mx-auto p-8 rounded-3xl bg-[#191a1e]/90 border border-white/10 text-center text-amber-200">
-        <div className="flex items-center justify-center gap-3 py-12">
-          <RefreshCw className="w-5 h-5 animate-spin text-amber-400" />
-          <span className="font-mono text-xs uppercase tracking-widest">
-            Checking Firebase 2FA Token...
+        <div className="flex flex-col items-center justify-center gap-3 py-12">
+          <RefreshCw className="w-6 h-6 animate-spin text-amber-400" />
+          <span className="font-mono text-xs uppercase tracking-widest text-amber-200/90">
+            Verifying Security Profile...
           </span>
+          {adminEmail && (
+            <span className="text-[11px] text-white/50 font-mono">{adminEmail}</span>
+          )}
         </div>
       </div>
     );
@@ -165,15 +179,25 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
           <div className="w-14 h-14 rounded-full p-2.5 bg-black/60 border border-amber-300/40 mx-auto mb-3 flex items-center justify-center text-amber-300 shadow-md">
             <ShieldCheck className="w-7 h-7" />
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] text-amber-200 bg-amber-400/10 border border-amber-300/20 mb-2">
-            Step 2 of 2 • Firebase 2FA
-          </span>
+          
+          <div className="flex flex-col items-center gap-1 mb-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] text-amber-200 bg-amber-400/10 border border-amber-300/20">
+              Step 2 of 2 • 2FA Verification
+            </span>
+            {adminEmail && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-300/90 bg-white/[0.04] px-2.5 py-0.5 rounded-md mt-1 border border-white/10">
+                <User className="w-3 h-3 text-amber-300" />
+                {adminEmail}
+              </span>
+            )}
+          </div>
+
           <h2 className="text-2xl font-serif text-white tracking-wide">
             {isSetupMode ? "Setup 2-Factor Auth" : "Two-Factor Verification"}
           </h2>
           <p className="text-xs text-white/50 font-light mt-1">
             {isSetupMode
-              ? "Link Google Authenticator or Microsoft Authenticator"
+              ? `Link your Authenticator app for ${adminEmail}`
               : "Enter the 6-digit rotating code from your authenticator app"}
           </p>
         </div>
@@ -186,7 +210,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
         )}
 
         {isSetupMode ? (
-          /* First-Time 2FA Setup Flow */
+          /* First-Time 2FA Setup Flow for this specific admin account */
           <div className="space-y-5 relative z-10">
             {/* QR Code display */}
             <div className="flex flex-col items-center p-4 rounded-2xl bg-white/[0.03] border border-white/10">
@@ -194,7 +218,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
                 <div className="p-2.5 rounded-xl bg-white shadow-xl">
                   <img
                     src={qrCodeUrl}
-                    alt="Authenticator QR Code"
+                    alt={`Authenticator QR Code for ${adminEmail}`}
                     className="w-40 h-40 object-contain"
                   />
                 </div>
@@ -204,7 +228,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
                 </div>
               )}
               <p className="text-[11px] text-white/60 font-light text-center mt-3 max-w-xs">
-                Scan with <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong>
+                Scan with <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> to add this account
               </p>
             </div>
 
@@ -232,7 +256,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
             <form onSubmit={handleVerify} className="space-y-4 pt-2">
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-white/60 mb-2 font-mono">
-                  Enter 6-Digit Code from App
+                  Enter 6-Digit Code for {adminEmail}
                 </label>
                 <input
                   type="text"
@@ -262,14 +286,24 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
                   </>
                 )}
               </button>
+
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="text-xs text-white/40 hover:text-white transition-colors cursor-pointer"
+                >
+                  ← Switch or Return to Login
+                </button>
+              </div>
             </form>
           </div>
         ) : (
-          /* Normal 2FA Challenge Flow */
+          /* Normal 2FA Challenge Flow for already configured admin */
           <form onSubmit={handleVerify} className="space-y-5 relative z-10">
             <div>
               <label className="block text-xs uppercase tracking-wider text-white/60 mb-2 font-mono text-center">
-                Security Code
+                Security Code for {adminEmail}
               </label>
               <input
                 type="text"
@@ -307,7 +341,7 @@ export default function AdminTwoFactor({ onVerifySuccess, onCancel }) {
                 onClick={onCancel}
                 className="hover:text-white transition-colors cursor-pointer"
               >
-                ← Back to Login
+                ← Switch Account / Login
               </button>
               <button
                 type="button"

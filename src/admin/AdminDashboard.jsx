@@ -15,12 +15,14 @@ import {
   Check,
   X,
   AlertTriangle,
+  User,
 } from "lucide-react";
 import { PRODUCTS } from "../data/products";
-import { auth } from "../firebase/config";
+import { auth, db } from "../firebase/config";
+import { doc, deleteDoc } from "firebase/firestore";
 
 export default function AdminDashboard({ onLogout, onExitToStore }) {
-  const [activeTab, setActiveTab] = useState("products"); // "products" | "orders" | "inquiries" | "security"
+  const [activeTab, setActiveTab] = useState("products"); // "products" | "orders" | "inquiries" | "security" | "profile"
 
   // Live products stored in localStorage
   const [productsList, setProductsList] = useState(() => {
@@ -198,17 +200,6 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
             </div>
           </div>
 
-          {/* Center Badges */}
-          <div className="hidden md:flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/20">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>2FA Secured (TOTP)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono text-white/50 bg-white/5 border border-white/10">
-              {auth.currentUser?.email || "admin@atrabaromatics.com"}
-            </span>
-          </div>
-
           {/* Action Links */}
           <div className="flex items-center gap-3">
             <button
@@ -219,12 +210,17 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
               <ExternalLink className="w-3.5 h-3.5 text-white/60" />
             </button>
 
+            {/* Profile Icon: Opens Profile Screen with Sign Out */}
             <button
-              onClick={onLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-200 text-xs uppercase tracking-wider transition-colors cursor-pointer"
+              onClick={() => setActiveTab("profile")}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                activeTab === "profile"
+                  ? "bg-amber-300 text-black shadow-[0_0_15px_rgba(252,211,77,0.4)]"
+                  : "border border-white/20 bg-white/5 hover:bg-white/15 text-white/80 hover:text-white"
+              }`}
+              title="Administrator Profile & Session"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <User className="w-4 h-4" />
             </button>
           </div>
 
@@ -445,8 +441,17 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
               </p>
 
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (window.confirm("This will erase your current 2FA key and ask you to scan a new QR code on your next login. Continue?")) {
+                    const uid = auth.currentUser?.uid;
+                    if (uid) {
+                      try {
+                        await deleteDoc(doc(db, "admin_security", uid));
+                      } catch (e) {
+                        console.warn(e);
+                      }
+                      localStorage.removeItem(`atrab_2fa_${uid}`);
+                    }
                     localStorage.removeItem("atrab_admin_2fa_secret");
                     alert("2FA secret cleared. You will be prompted to setup a new Authenticator on next sign in.");
                     onLogout();
@@ -456,6 +461,72 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
               >
                 Reset & Re-Pair Authenticator App
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 5: Dedicated Profile & Session Management Screen */}
+        {activeTab === "profile" && (
+          <div className="pt-8 max-w-xl mx-auto">
+            <div className="p-8 sm:p-10 rounded-3xl bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl relative overflow-hidden text-center">
+              {/* Decorative background glow */}
+              <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+
+              {/* Profile Card Header */}
+              <div className="mb-8 relative z-10">
+                <div className="w-20 h-20 rounded-full bg-gradient-to-b from-amber-400/20 to-black/60 border border-amber-300/40 mx-auto mb-4 flex items-center justify-center text-amber-300 shadow-xl">
+                  <User className="w-9 h-9" />
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  Active Administrator
+                </span>
+                <h2 className="text-xl sm:text-2xl font-serif text-white tracking-wide">
+                  Executive Profile
+                </h2>
+                <p className="text-xs text-white/50 font-mono mt-1 break-all">
+                  {auth.currentUser?.email || "admin@atrabaromatics.com"}
+                </p>
+              </div>
+
+              {/* Account Details Box */}
+              <div className="space-y-3 mb-8 relative z-10 text-left">
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+                  <span className="text-[11px] font-mono uppercase text-white/50">Session Security</span>
+                  <span className="text-xs font-mono text-amber-200">2FA Verified (TOTP)</span>
+                </div>
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+                  <span className="text-[11px] font-mono uppercase text-white/50">Admin Identifier</span>
+                  <span className="text-xs font-mono text-white/70 truncate max-w-[200px]">
+                    {auth.currentUser?.uid || "N/A"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+                  <span className="text-[11px] font-mono uppercase text-white/50">Access Scope</span>
+                  <span className="text-xs font-mono text-emerald-300">Full Catalog & Operations</span>
+                </div>
+              </div>
+
+              {/* Sign Out Action */}
+              <div className="space-y-3 relative z-10">
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="w-full py-4 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-200 font-mono text-xs uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-[0_4px_25px_rgba(239,68,68,0.15)] hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 text-red-400" />
+                  <span>Sign Out of Administration</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("products")}
+                  className="w-full py-3 rounded-full border border-white/10 hover:bg-white/5 text-white/70 hover:text-white text-xs uppercase tracking-wider font-mono transition-colors cursor-pointer"
+                >
+                  ← Return to Fragrance Products
+                </button>
+              </div>
             </div>
           </div>
         )}

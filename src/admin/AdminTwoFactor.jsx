@@ -1,5 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { ShieldCheck, QrCode, Copy, Check, ArrowRight, AlertCircle, RefreshCw, Key, User } from "lucide-react";
+import {
+  ShieldCheck,
+  QrCode,
+  Copy,
+  Check,
+  ArrowRight,
+  AlertCircle,
+  RefreshCw,
+  Key,
+  User,
+  AlertTriangle,
+  X,
+} from "lucide-react";
 import { generateBase32Secret, generateTOTPUri, getQRCodeUrl, verifyTOTPCode } from "../utils/totp";
 import { auth, db } from "../firebase/config";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
@@ -19,6 +31,10 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+
+  // Custom modal state for 2FA Reconfiguration confirmation
+  const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   // Load 2FA status strictly scoped to THIS admin's UID from Firestore
   useEffect(() => {
@@ -136,20 +152,21 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
     }
   };
 
-  const handleReset2FA = async () => {
-    if (window.confirm(`Are you sure you want to reconfigure 2FA for ${adminEmail}?`)) {
-      try {
-        const securityDocRef = doc(db, "admin_security", adminUid);
-        await deleteDoc(securityDocRef);
-      } catch (err) {
-        console.warn("Could not clear 2FA from Firestore:", err);
-      }
-      localStorage.removeItem(`atrab_2fa_${adminUid}`);
-      localStorage.removeItem("atrab_admin_2fa_secret");
-      setSavedSecret("");
-      setCode("");
-      setError("");
+  const executeReset2FA = async () => {
+    setIsResetting(true);
+    try {
+      const securityDocRef = doc(db, "admin_security", adminUid);
+      await deleteDoc(securityDocRef);
+    } catch (err) {
+      console.warn("Could not clear 2FA from Firestore:", err);
     }
+    localStorage.removeItem(`atrab_2fa_${adminUid}`);
+    localStorage.removeItem("atrab_admin_2fa_secret");
+    setSavedSecret("");
+    setCode("");
+    setError("");
+    setIsResetting(false);
+    setShowResetConfirmModal(false);
   };
 
   if (isLoadingSecret) {
@@ -170,6 +187,59 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
 
   return (
     <div className="w-full max-w-md mx-auto px-4">
+      {/* Custom Confirmation Dialogue Box for Reconfigure 2FA */}
+      {showResetConfirmModal && (
+        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="relative w-full max-w-sm rounded-3xl bg-[#18191d] border border-amber-400/30 p-6 sm:p-7 shadow-[0_25px_60px_rgba(0,0,0,0.9)] text-left">
+            <button
+              onClick={() => setShowResetConfirmModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-400/20 flex items-center justify-center mb-4 text-amber-400 shadow-inner">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-lg font-serif text-white tracking-wide mb-1.5">
+              Reconfigure 2-Factor Authentication?
+            </h3>
+
+            <p className="text-xs text-white/60 leading-relaxed mb-4">
+              This will unbind your existing Google or Microsoft Authenticator entry for{" "}
+              <strong className="text-amber-300 font-mono">{adminEmail}</strong>. You will be prompted to scan a new QR code to reset access.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirmModal(false)}
+                disabled={isResetting}
+                className="px-4 py-2 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 text-xs uppercase tracking-wider font-mono transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeReset2FA}
+                disabled={isResetting}
+                className="px-5 py-2 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 text-xs uppercase tracking-wider font-mono transition-all flex items-center gap-2 cursor-pointer"
+              >
+                {isResetting ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Resetting...</span>
+                  </>
+                ) : (
+                  <span>Confirm Reset</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="relative rounded-3xl p-8 sm:p-10 bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl overflow-hidden text-left">
         {/* Ambient glow */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -179,7 +249,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
           <div className="w-14 h-14 rounded-full p-2.5 bg-black/60 border border-amber-300/40 mx-auto mb-3 flex items-center justify-center text-amber-300 shadow-md">
             <ShieldCheck className="w-7 h-7" />
           </div>
-          
+
           <div className="flex flex-col items-center gap-1 mb-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] text-amber-200 bg-amber-400/10 border border-amber-300/20">
               Step 2 of 2 • 2FA Verification
@@ -345,7 +415,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
               </button>
               <button
                 type="button"
-                onClick={handleReset2FA}
+                onClick={() => setShowResetConfirmModal(true)}
                 className="hover:text-amber-200 transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />

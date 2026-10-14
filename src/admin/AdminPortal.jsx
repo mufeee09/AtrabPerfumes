@@ -4,6 +4,9 @@ import AdminTwoFactor from "./AdminTwoFactor";
 import AdminDashboard from "./AdminDashboard";
 import { ArrowLeft } from "lucide-react";
 
+import { auth } from "../firebase/config";
+import { signOut } from "firebase/auth";
+
 export default function AdminPortal({ onExitToStore }) {
   // Session authentication check
   const [step, setStep] = useState(() => {
@@ -28,7 +31,12 @@ export default function AdminPortal({ onExitToStore }) {
     setStep("dashboard");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.error("Firebase signOut error:", e);
+    }
     try {
       sessionStorage.removeItem("atrab_admin_session");
     } catch (e) {

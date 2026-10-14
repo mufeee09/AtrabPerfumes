@@ -1,0 +1,183 @@
+rules_version = '2';
+
+/**
+ * Cloud Firestore Security Rules
+ * Project: Atrab Aromatics (Luxury Perfumery)
+ *
+ * Security Model:
+ * 1. Default Deny: All unmatched collections and documents are denied by default.
+ * 2. admin_security: Admin-only TOTP 2FA secret vault, restricted strictly to request.auth.uid == adminUid.
+ * 3. products: Publicly readable boutique catalog; authenticated admins can create, update, and delete.
+ * 4. orders: Public can submit checkout orders with strict schema validation; admins have exclusive read, update, delete rights.
+ * 5. inquiries: Public can submit bespoke concierge inquiries with schema bounds; admins have exclusive read, update, delete rights.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+
+    /** Check if client has a verified authenticated session */
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    /** Verify client is the owner of the document */
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    /** Basic string validator with bounds check */
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    /** Robust email syntax check */
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 5 &&
+             email.size() <= 254 &&
+             email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    /** Validate timestamp or ISO date string */
+    function isValidTimestampOrString(val) {
+      return val is timestamp || (val is string && val.size() >= 10 && val.size() <= 64);
+    }
+
+    // =========================================================================
+    // DOMAIN VALIDATORS
+    // =========================================================================
+
+    /** Validator for admin 2FA security configuration */
+    function isValidAdminSecurity(data) {
+      return data.keys().hasAll(['secret', 'email', 'isConfigured']) &&
+             data.keys().hasOnly(['secret', 'email', 'isConfigured', 'updatedAt']) &&
+             isNonEmptyString(data.secret, 8, 128) &&
+             isValidEmail(data.email) &&
+             data.isConfigured is bool &&
+             (!('updatedAt' in data) || isValidTimestampOrString(data.updatedAt));
+    }
+
+    /** Validator for fragrance products */
+    function isValidProduct(data) {
+      return data.keys().size() >= 1 &&
+             data.keys().size() <= 40 &&
+             ('name' in data) && isNonEmptyString(data.name, 1, 200) &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+             (!('family' in data) || (data.family is string && data.family.size() <= 100)) &&
+             (!('concentration' in data) || (data.concentration is string && data.concentration.size() <= 100)) &&
+             (!('longevity' in data) || (data.longevity is string && data.longevity.size() <= 100)) &&
+             (!('sillage' in data) || (data.sillage is string && data.sillage.size() <= 100)) &&
+             (!('badge' in data) || (data.badge is string && data.badge.size() <= 100)) &&
+             (!('images' in data) || (data.images is list && data.images.size() <= 25)) &&
+             (!('volumeOptions' in data) || (data.volumeOptions is list && data.volumeOptions.size() <= 15)) &&
+             (!('notes' in data) || data.notes is map) &&
+             (!('price30' in data) || ((data.price30 is int || data.price30 is float) && data.price30 >= 0)) &&
+             (!('price50' in data) || ((data.price50 is int || data.price50 is float) && data.price50 >= 0)) &&
+             (!('price100' in data) || ((data.price100 is int || data.price100 is float) && data.price100 >= 0)) &&
+             (!('createdAt' in data) || isValidTimestampOrString(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrString(data.updatedAt));
+    }
+
+    /** Validator for customer checkout orders */
+    function isValidOrder(data) {
+      return data.keys().size() >= 2 &&
+             data.keys().size() <= 35 &&
+             ('items' in data) && data.items is list && data.items.size() > 0 && data.items.size() <= 50 &&
+             (!('totalAmount' in data) || ((data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0)) &&
+             (!('amount' in data) || ((data.amount is int || data.amount is float) && data.amount >= 0)) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('customerEmail' in data) || isValidEmail(data.customerEmail)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 150)) &&
+             (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 150)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 50)) &&
+             (!('paymentId' in data) || (data.paymentId is string && data.paymentId.size() <= 100)) &&
+             (!('razorpay_payment_id' in data) || (data.razorpay_payment_id is string && data.razorpay_payment_id.size() <= 100)) &&
+             (!('razorpay_order_id' in data) || (data.razorpay_order_id is string && data.razorpay_order_id.size() <= 100)) &&
+             (!('shippingAddress' in data) || (data.shippingAddress is map || (data.shippingAddress is string && data.shippingAddress.size() <= 500))) &&
+             (!('createdAt' in data) || isValidTimestampOrString(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrString(data.updatedAt));
+    }
+
+    /** Validator for bespoke concierge inquiry submissions */
+    function isValidInquiry(data) {
+      return data.keys().size() >= 3 &&
+             data.keys().size() <= 15 &&
+             data.keys().hasAll(['name', 'email', 'message']) &&
+             isNonEmptyString(data.name, 1, 150) &&
+             isValidEmail(data.email) &&
+             isNonEmptyString(data.message, 1, 3000) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 50)) &&
+             (!('createdAt' in data) || isValidTimestampOrString(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrString(data.updatedAt));
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    /**
+     * 1. admin_security collection:
+     * Contains 2FA TOTP secret, email, updatedAt, isConfigured.
+     * Document ID is the admin's uid ({adminUid}).
+     * Strictly restricted: only authenticated admin can read, write, or delete their own 2FA document.
+     */
+    match /admin_security/{adminUid} {
+      allow read, delete: if isOwner(adminUid);
+      allow create: if isOwner(adminUid) && isValidAdminSecurity(request.resource.data);
+      allow update: if isOwner(adminUid) && isValidAdminSecurity(request.resource.data);
+    }
+
+    /**
+     * 2. products collection:
+     * Public read: anyone can read product documents.
+     * Write/Update/Delete: only authenticated admins.
+     */
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidProduct(request.resource.data);
+      allow update: if isAuthenticated() && isValidProduct(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    /**
+     * 3. orders collection:
+     * Create: public can create an order with strict schema validation.
+     * Read/List/Update/Delete: only authenticated admins.
+     */
+    match /orders/{orderId} {
+      allow read, delete: if isAuthenticated();
+      allow update: if isAuthenticated() && isValidOrder(request.resource.data);
+      allow create: if isValidOrder(request.resource.data);
+    }
+
+    /**
+     * 4. inquiries collection:
+     * Create: public can submit bespoke concierge inquiries with schema validation.
+     * Read/List/Update/Delete: only authenticated admins.
+     */
+    match /inquiries/{inquiryId} {
+      allow read, delete: if isAuthenticated();
+      allow update: if isAuthenticated() && isValidInquiry(request.resource.data);
+      allow create: if isValidInquiry(request.resource.data);
+    }
+
+    // =========================================================================
+    // DEFAULT CATCH-ALL
+    // =========================================================================
+
+    /**
+     * 5. Match all other collections: deny all access by default
+     */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

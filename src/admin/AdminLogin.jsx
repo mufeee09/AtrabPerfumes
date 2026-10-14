@@ -1,40 +1,65 @@
 import React, { useState } from "react";
-import { Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound, AlertCircle } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound, AlertCircle, UserPlus, CheckCircle } from "lucide-react";
+import { auth } from "../firebase/config";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 
 export default function AdminLogin({ onLoginSuccess }) {
   const [email, setEmail] = useState("admin@atrabaromatics.com");
   const [password, setPassword] = useState("Atrab@Admin2026!");
   const [showPassword, setShowPassword] = useState(false);
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     setIsSubmitting(true);
 
-    // Master credential validation
-    // Can be customized or saved in localStorage
-    const savedAdminCreds = JSON.parse(
-      localStorage.getItem("atrab_admin_credentials") ||
-        JSON.stringify({
-          email: "admin@atrabaromatics.com",
-          password: "Atrab@Admin2026!",
-        })
-    );
+    const cleanEmail = email.trim().toLowerCase();
 
-    setTimeout(() => {
-      if (
-        email.trim().toLowerCase() === savedAdminCreds.email.toLowerCase() &&
-        password === savedAdminCreds.password
-      ) {
+    try {
+      if (isRegisterMode) {
+        // Register administrative account
+        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
         setIsSubmitting(false);
-        onLoginSuccess({ email: email.trim().toLowerCase() });
+        setNotice("Admin account initialized successfully in Firebase. Proceeding to 2FA...");
+        setTimeout(() => {
+          onLoginSuccess({
+            email: userCredential.user.email,
+            uid: userCredential.user.uid,
+          });
+        }, 800);
       } else {
+        // Sign in with Firebase
+        const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password);
         setIsSubmitting(false);
-        setError("Invalid administrative credentials. Access denied.");
+        onLoginSuccess({
+          email: userCredential.user.email,
+          uid: userCredential.user.uid,
+        });
       }
-    }, 600);
+    } catch (err) {
+      console.error("Firebase auth error:", err);
+      setIsSubmitting(false);
+
+      if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
+        setError("Invalid administrative credentials. Access denied.");
+      } else if (err.code === "auth/user-not-found") {
+        setError("Admin user does not exist in Firebase. Switch to 'Initialize Admin Account' below.");
+      } else if (err.code === "auth/email-already-in-use") {
+        setError("Account already exists. Please log in.");
+        setIsRegisterMode(false);
+      } else if (err.code === "auth/weak-password") {
+        setError("Password is too weak. Please use at least 6 characters.");
+      } else if (err.code === "auth/too-many-requests") {
+        setError("Too many failed attempts. Access temporarily restricted. Try again later.");
+      } else {
+        setError(err.message || "Authentication failed. Access denied.");
+      }
+    }
   };
 
   return (
@@ -55,13 +80,15 @@ export default function AdminLogin({ onLoginSuccess }) {
           </div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] text-amber-200 bg-amber-400/10 border border-amber-300/20 mb-2">
             <ShieldCheck className="w-3 h-3 text-amber-300" />
-            Executive Terminal
+            Firebase Executive Terminal
           </span>
           <h2 className="text-2xl font-serif text-white tracking-wide">
-            Administrative Access
+            {isRegisterMode ? "Register Master Admin" : "Administrative Access"}
           </h2>
           <p className="text-xs text-white/50 font-light mt-1">
-            Restricted to authorized Atrab Aromatics personnel
+            {isRegisterMode
+              ? "First-time setup: initialize admin user in Firebase Auth"
+              : "Restricted to authorized Atrab Aromatics personnel"}
           </p>
         </div>
 
@@ -71,6 +98,13 @@ export default function AdminLogin({ onLoginSuccess }) {
             <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {notice && (
+            <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-200 text-xs flex items-center gap-2.5">
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{notice}</span>
             </div>
           )}
 
@@ -128,7 +162,12 @@ export default function AdminLogin({ onLoginSuccess }) {
             className="w-full mt-2 py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
-              <span>Verifying Terminal...</span>
+              <span>Authenticating with Firebase...</span>
+            ) : isRegisterMode ? (
+              <>
+                <UserPlus className="w-4 h-4 text-black" />
+                <span>Initialize Admin User</span>
+              </>
             ) : (
               <>
                 <KeyRound className="w-4 h-4 text-black" />
@@ -136,12 +175,29 @@ export default function AdminLogin({ onLoginSuccess }) {
               </>
             )}
           </button>
+
+          {/* First-time registration toggle */}
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setError("");
+                setNotice("");
+              }}
+              className="text-[11px] text-amber-300/80 hover:text-amber-200 underline font-mono tracking-wide transition-colors cursor-pointer"
+            >
+              {isRegisterMode
+                ? "← Already have an Admin account? Sign In"
+                : "First time setup? Initialize Admin User in Firebase"}
+            </button>
+          </div>
         </form>
 
         {/* Security Badge Footnote */}
         <div className="mt-8 pt-5 border-t border-white/10 text-center">
           <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
-            Protected by TOTP RFC 6238 Protocol
+            Firebase Auth + TOTP RFC 6238 Protocol
           </p>
         </div>
       </div>

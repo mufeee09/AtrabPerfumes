@@ -17,6 +17,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { PRODUCTS } from "../data/products";
+import { auth } from "../firebase/config";
 
 export default function AdminDashboard({ onLogout, onExitToStore }) {
   const [activeTab, setActiveTab] = useState("products"); // "products" | "orders" | "inquiries" | "security"
@@ -204,7 +205,7 @@ export default function AdminDashboard({ onLogout, onExitToStore }) {
               <span>2FA Secured (TOTP)</span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono text-white/50 bg-white/5 border border-white/10">
-              admin@atrabaromatics.com
+              {auth.currentUser?.email || "admin@atrabaromatics.com"}
             </span>
           </div>
 

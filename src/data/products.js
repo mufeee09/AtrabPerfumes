@@ -102,6 +102,84 @@ export const PRODUCTS = [
       { label: "100ml", price: 389, popular: false }
     ],
     badge: "Exclusive Release"
+  },
+  {
+    id: "dehn-al-oudh-royal",
+    name: "Dehn Al Oudh Royal",
+    tagline: "Artisanal Pure Oud Reserve",
+    description: "A regal distillation of 25-year aged wild Assam agarwood, enriched with smoky Cambodian nuances and warm leather accords.",
+    family: "Woody Amber / Pure Oud",
+    concentration: "35% Pure Extrait Concentré",
+    longevity: "16+ Hours",
+    sillage: "Imperial & Magnetic",
+    images: [
+      "/images/pexels-karola-g-5-transformed.webp",
+      "/images/pexels-valeriya-965993-transformed.webp",
+      "/images/641460.webp"
+    ],
+    notes: {
+      top: ["Aged Assam Agarwood", "Smoked Saffron", "Nutmeg"],
+      heart: ["Cambodian Oud Heart", "Smoked Leather", "Labdanum"],
+      base: ["Royal Ambergris", "Black Musk", "Oakmoss Absolute"]
+    },
+    volumeOptions: [
+      { label: "30ml", price: 189, popular: false },
+      { label: "50ml", price: 289, popular: true },
+      { label: "100ml", price: 499, popular: false }
+    ],
+    badge: "Master Reserve"
+  },
+  {
+    id: "velvet-iris",
+    name: "Velvet Iris",
+    tagline: "Maison Privée Edition",
+    description: "An aristocratic cloud of Florentine orris root, velvety peach skin, and sensual spun Madagascar vanilla.",
+    family: "Floral Amber / Powdery Musk",
+    concentration: "26% Extrait de Parfum",
+    longevity: "10+ Hours",
+    sillage: "Silken & Alluring",
+    images: [
+      "/images/pexels-valeriya-3-transformed.webp",
+      "/images/pexels-valeriya-2-transformed.webp",
+      "/images/1000211810-removebg-preview.webp"
+    ],
+    notes: {
+      top: ["Italian Neroli", "White Peach", "Pink Pepper"],
+      heart: ["Florentine Orris Butter", "Grasse Rose", "Heliotrope"],
+      base: ["Madagascar Vanilla", "White Musk", "Cedarwood"]
+    },
+    volumeOptions: [
+      { label: "30ml", price: 109, popular: false },
+      { label: "50ml", price: 169, popular: true },
+      { label: "100ml", price: 299, popular: false }
+    ],
+    badge: "Haute Creation"
+  },
+  {
+    id: "golden-saffron",
+    name: "Golden Saffron",
+    tagline: "Solstice Extrait",
+    description: "Vibrant Kashmiri saffron strands steeped in golden citrus, smoky birch tar, and rich benzoin resins.",
+    family: "Spicy Amber / Radiant Oriental",
+    concentration: "30% Extrait de Parfum",
+    longevity: "13+ Hours",
+    sillage: "Warm & Enveloping",
+    images: [
+      "/images/OIP.webp",
+      "/images/pexels-xanainai-4-transformed.webp",
+      "/images/pexels-karola-g-5-transformed.webp"
+    ],
+    notes: {
+      top: ["Kashmiri Saffron", "Blood Orange", "Cardamom Seed"],
+      heart: ["Smoked Birch", "Taif Rose", "Roasted Coffee Blossom"],
+      base: ["Golden Benzoin", "Patchouli Coeur", "Warm Amber"]
+    },
+    volumeOptions: [
+      { label: "30ml", price: 129, popular: false },
+      { label: "50ml", price: 199, popular: true },
+      { label: "100ml", price: 349, popular: false }
+    ],
+    badge: "Artisanal Choice"
   }
 ];
 

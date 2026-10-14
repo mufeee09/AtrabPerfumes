@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Clock, Compass, ChevronLeft, ChevronRight, Layers, ShieldCheck } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { motion, useInView } from "framer-motion";
+import { Sparkles, Clock, Compass, ChevronLeft, ChevronRight, ChevronDown, Layers, ShieldCheck } from "lucide-react";
 import confetti from "canvas-confetti";
 
 export default function ProductCard({ product, onBuyNow }) {
@@ -8,17 +8,21 @@ export default function ProductCard({ product, onBuyNow }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const cardRef = useRef(null);
+  const isInView = useInView(cardRef, { amount: 0.3 });
 
-  // Auto-play slideshow when not hovered
+  // Auto-play slideshow while the card is on screen and not hovered.
+  // A fresh timeout per slide means a manual change restarts the countdown,
+  // so the image never jumps right after the user clicks.
   useEffect(() => {
-    if (!isHovered || product.images.length <= 1) return;
+    if (isHovered || !isInView || product.images.length <= 1) return;
 
-    const interval = setInterval(() => {
+    const timer = setTimeout(() => {
       setCurrentImageIndex((prev) => (prev + 1) % product.images.length);
-    }, 2500);
+    }, 3500);
 
-    return () => clearInterval(interval);
-  }, [isHovered, product.images.length]);
+    return () => clearTimeout(timer);
+  }, [currentImageIndex, isHovered, isInView, product.images.length]);
 
   const nextImage = (e) => {
     e.stopPropagation();
@@ -51,36 +55,45 @@ export default function ProductCard({ product, onBuyNow }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.6 }}
+      ref={cardRef}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col rounded-3xl bg-white/[0.04] backdrop-blur-md transform-gpu will-change-transform border border-white/10 hover:border-amber-300/40 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-500 overflow-hidden"
+      className="group relative flex flex-col rounded-3xl bg-[#1d1e22] border border-white/10 hover:border-amber-300/40 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-[border-color,box-shadow] duration-500 overflow-hidden"
     >
       {/* Top Badge (Bestseller / Summer Signature) */}
       {product.badge && (
-        <div className="absolute top-4 left-4 z-20">
-          <span className="px-3 py-1 rounded-full text-[10px] font-medium tracking-widest uppercase bg-black/60 backdrop-blur-md text-amber-200 border border-amber-300/30">
+        <div className="absolute top-3.5 left-3.5 z-20">
+          <span className="inline-block px-2.5 py-1 rounded-full text-[9px] font-semibold tracking-[0.18em] uppercase whitespace-nowrap bg-black/65 backdrop-blur-md text-amber-200 border border-amber-300/30">
             {product.badge}
           </span>
         </div>
       )}
 
       {/* Image Showcase Container */}
-      <div className="relative w-full h-72 sm:h-80 bg-gradient-to-b from-black/40 via-white/[0.02] to-transparent overflow-hidden flex items-center justify-center p-4">
+      <div className="relative w-full aspect-[4/5] xl:aspect-square bg-black/40 overflow-hidden">
+        {/* Bottom fade so dots stay legible and image blends into the card */}
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent z-10 pointer-events-none" />
         
-        {/* Active Product Image with Crossfade */}
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={currentImageIndex}
-            src={product.images[currentImageIndex]}
-            alt={`${product.name} - Flacon view`}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="w-full h-full object-contain max-h-72 drop-shadow-[0_15px_25px_rgba(0,0,0,0.7)] group-hover:scale-105 transition-transform duration-700 pointer-events-none"
-            loading="lazy" decoding="async"
-          />
-        </AnimatePresence>
+        {/* All images stay mounted & preloaded; only opacity changes -> smooth crossfade every time */}
+        <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-105">
+          {product.images.map((src, idx) => {
+            const isActive = idx === currentImageIndex;
+            return (
+              <img
+                key={src + idx}
+                src={src}
+                alt={isActive ? `${product.name} - Flacon view` : ""}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-[opacity,transform] duration-700 ease-out ${
+                  isActive ? "opacity-100 scale-100" : "opacity-0 scale-[1.04]"
+                }`}
+                loading={idx === 0 ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+              />
+            );
+          })}
+        </div>
 
         {/* Carousel Navigation Arrows */}
         {product.images.length > 1 && (
@@ -125,25 +138,25 @@ export default function ProductCard({ product, onBuyNow }) {
       </div>
 
       {/* Product Details Section */}
-      <div className="p-6 sm:p-7 flex flex-col flex-grow text-left">
-        
-        {/* Concentration & Subtitle */}
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[11px] font-serif uppercase tracking-[0.25em] text-amber-200/80">
-            {product.tagline}
-          </span>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-white/40 border border-white/10 px-2 py-0.5 rounded">
-            {product.concentration}
-          </span>
-        </div>
+      <div className="p-5 2xl:p-6 flex flex-col flex-grow text-left">
+
+        {/* Tagline (single line, same height on every card) */}
+        <span className="block truncate text-[10px] font-serif uppercase tracking-[0.22em] text-amber-200/80">
+          {product.tagline}
+        </span>
 
         {/* Name */}
-        <h3 className="text-xl sm:text-2xl font-serif font-medium text-white group-hover:text-amber-100 transition-colors tracking-wide">
+        <h3 className="mt-2 truncate text-[22px] leading-tight font-serif font-medium text-white group-hover:text-amber-100 transition-colors tracking-wide">
           {product.name}
         </h3>
 
-        {/* Short Description */}
-        <p className="mt-2 text-xs sm:text-sm text-white/60 font-light leading-relaxed line-clamp-2">
+        {/* Concentration */}
+        <span className="mt-1.5 block truncate text-[10px] font-mono uppercase tracking-wider text-white/45">
+          {product.concentration}
+        </span>
+
+        {/* Short Description (always reserves 2 lines) */}
+        <p className="mt-3 min-h-[3.25em] text-[13px] text-white/60 font-light leading-relaxed line-clamp-2">
           {product.description}
         </p>
 
@@ -151,24 +164,26 @@ export default function ProductCard({ product, onBuyNow }) {
         <div className="mt-4 pt-3 border-t border-white/10">
           <button
             onClick={() => setShowNotes(!showNotes)}
-            className="flex items-center justify-between w-full text-left text-xs uppercase tracking-[0.18em] text-amber-300 hover:text-amber-200 transition-colors py-1 cursor-pointer focus:outline-none"
+            aria-expanded={showNotes}
+            className="flex items-center justify-between w-full text-left text-[11px] uppercase tracking-[0.16em] whitespace-nowrap text-amber-300 hover:text-amber-200 transition-colors py-1 cursor-pointer focus:outline-none"
           >
-            <span className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-amber-300" />
-              {showNotes ? "Hide Olfactory Notes" : "Explore Fragrance Notes"}
+            <span className="flex items-center gap-2">
+              <Layers className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+              {showNotes ? "Hide Notes" : "Fragrance Notes"}
             </span>
-            <span className="text-xs font-mono">{showNotes ? "▲" : "▼"}</span>
+            <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-300 ${showNotes ? "rotate-180" : ""}`} />
           </button>
 
-          <AnimatePresence>
-            {showNotes && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.3 }}
-                className="overflow-hidden pt-3 text-[11px] text-white/70 space-y-2 bg-black/20 p-3 rounded-xl mt-2 border border-white/5"
-              >
+          {/* CSS grid-rows accordion: no JS height measuring, no padding jump */}
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+              showNotes ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+            aria-hidden={!showNotes}
+            inert={!showNotes}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="mt-2 p-3 rounded-xl bg-black/20 border border-white/5 text-[11px] text-white/70 space-y-2">
                 <div>
                   <strong className="text-amber-200 font-serif">Top Notes:</strong>{" "}
                   {product.notes.top.join(" • ")}
@@ -187,14 +202,14 @@ export default function ProductCard({ product, onBuyNow }) {
                   </span>
                   <span>Sillage: {product.sillage}</span>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Volume Selector Pills */}
-        <div className="mt-5">
-          <span className="text-[10px] uppercase tracking-widest text-white/40 block mb-2 font-mono">
+        <div className="mt-4">
+          <span className="text-[10px] uppercase tracking-widest text-white/40 block mb-2.5 font-mono">
             Select Flacon Size
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -204,7 +219,7 @@ export default function ProductCard({ product, onBuyNow }) {
                 <button
                   key={vol.label}
                   onClick={() => setSelectedVolume(vol)}
-                  className={`py-2 px-3 rounded-xl text-xs font-medium tracking-wider transition-all duration-300 border flex flex-col items-center justify-center cursor-pointer ${
+                  className={`h-12 px-1 rounded-xl text-[13px] leading-tight font-medium tracking-wider transition-all duration-300 border flex flex-col items-center justify-center cursor-pointer ${
                     isSelected
                       ? "bg-white text-black border-white shadow-md font-semibold"
                       : "bg-white/[0.04] text-white/80 border-white/15 hover:border-white/40 hover:bg-white/[0.08]"
@@ -221,20 +236,25 @@ export default function ProductCard({ product, onBuyNow }) {
         </div>
 
         {/* Price & Direct Purchase Button */}
-        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-4">
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-white/40">Total</span>
-            <span className="text-2xl font-serif font-bold text-white tracking-tight">
-              ₹{selectedVolume.price}
+        <div className="mt-auto pt-5">
+        <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+          <div className="flex flex-col shrink-0">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-white/40 leading-none">Total</span>
+            <span className="mt-1.5 flex items-baseline gap-[3px] leading-none text-white">
+              <span className="font-sans text-[15px] font-medium text-amber-200/90">₹</span>
+              <span className="font-serif text-[24px] font-semibold tracking-normal tabular-nums">
+                {selectedVolume.price}
+              </span>
             </span>
           </div>
 
           <button
             onClick={handleCheckoutClick}
-            className="flex-1 py-3.5 px-6 rounded-full bg-white hover:bg-amber-100 text-black font-semibold text-xs uppercase tracking-[0.18em] transition-all duration-300 shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:shadow-[0_6px_25px_rgba(255,255,255,0.3)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center"
+            className="flex-1 max-w-[170px] h-11 px-4 rounded-full bg-white hover:bg-amber-100 text-black font-semibold text-[11px] uppercase tracking-[0.16em] whitespace-nowrap transition-all duration-300 shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:shadow-[0_6px_25px_rgba(255,255,255,0.3)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center"
           >
             Order Now
           </button>
+        </div>
         </div>
 
       </div>

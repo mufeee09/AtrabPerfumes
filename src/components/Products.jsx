@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Sparkles, X, Filter } from "lucide-react";
+import { Search, Sparkles, X, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { PRODUCTS } from "../data/products";
 
-export default function Products({ onOpenCheckout }) {
+export default function Products({ onOpenCheckout, onViewAll }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
 
@@ -33,13 +33,16 @@ export default function Products({ onOpenCheckout }) {
     return true;
   });
 
+  // Display only first 4 products on the home screen
+  const displayedProducts = filteredProducts.slice(0, 4);
+
   return (
-    <section id="products" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section id="products" className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 xl:px-10 overflow-hidden">
       
       {/* Background Lighting Highlight */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-[radial-gradient(ellipse_at_center,_rgba(245,158,11,0.05)_0%,_transparent_70%)] pointer-events-none" />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-[1360px] mx-auto">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
@@ -88,7 +91,7 @@ export default function Products({ onOpenCheckout }) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by perfume name, note (rose, oud, sea salt)..."
-              className="w-full pl-12 pr-10 py-3.5 sm:py-4 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/15 focus:border-amber-300/80 text-white placeholder-white/35 text-xs sm:text-sm tracking-wide outline-none transition-all duration-300 focus:shadow-[0_0_25px_rgba(198,160,82,0.25)]"
+              className="w-full pl-12 pr-10 py-3.5 sm:py-4 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/15 focus:border-amber-300/80 text-white placeholder-white/35 text-xs sm:text-sm tracking-wide outline-none transition-all duration-300 focus:shadow-[0_0_25px_rgba(198,160,82,0.25)]"
             />
             {searchTerm && (
               <button
@@ -120,15 +123,36 @@ export default function Products({ onOpenCheckout }) {
 
         {/* Product Cards Responsive Grid */}
         {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onBuyNow={onOpenCheckout}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start gap-6 xl:gap-5 2xl:gap-7 max-w-md sm:max-w-none mx-auto">
+              {displayedProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onBuyNow={onOpenCheckout}
+                />
+              ))}
+            </div>
+
+            {/* More Products Button with Arrow */}
+            {filteredProducts.length > 4 && (
+              <div className="mt-14 sm:mt-18 text-center flex flex-col items-center">
+                <button
+                  onClick={onViewAll}
+                  className="group relative inline-flex items-center gap-3 px-8 sm:px-10 py-4 rounded-full bg-white text-black font-semibold text-xs sm:text-sm tracking-[0.2em] uppercase overflow-hidden shadow-[0_10px_30px_rgba(255,255,255,0.15)] hover:shadow-[0_15px_40px_rgba(255,255,255,0.3)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                >
+                  <span className="relative z-10 flex items-center gap-2.5">
+                    <span>More Products</span>
+                    <ArrowRight className="w-4 h-4 text-black transition-transform duration-300 group-hover:translate-x-1.5" />
+                  </span>
+                  <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-amber-200/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                </button>
+                <p className="text-[11px] uppercase tracking-widest text-white/40 mt-3 font-sans">
+                  Showing 4 of {PRODUCTS.length} curated flacons
+                </p>
+              </div>
+            )}
+          </>
         ) : (
           <div className="py-20 text-center glass-panel rounded-3xl max-w-md mx-auto">
             <p className="text-white/60 text-sm font-light">
@@ -139,7 +163,7 @@ export default function Products({ onOpenCheckout }) {
                 setSearchTerm("");
                 setSelectedFilter("all");
               }}
-              className="mt-4 px-5 py-2 rounded-full text-xs uppercase tracking-wider text-amber-200 border border-amber-300/30 hover:bg-amber-300/10 transition-colors"
+              className="mt-4 px-5 py-2 rounded-full text-xs uppercase tracking-wider text-amber-200 border border-amber-300/30 hover:bg-amber-300/10 transition-colors cursor-pointer"
             >
               Reset Filters
             </button>

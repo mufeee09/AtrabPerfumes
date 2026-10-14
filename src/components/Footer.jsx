@@ -1,5 +1,6 @@
 import React from "react";
 import { Sparkles, ArrowUp, Phone, MessageSquare } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 // Crisp inline SVGs for brand logos not in lucide
 const InstagramIcon = () => (
@@ -16,10 +17,14 @@ const FacebookIcon = () => (
 
 export default function Footer({ fromColor = "#121214" }) {
   const currentYear = new Date().getFullYear();
+  const { content } = useSiteContent();
+  const f = content?.footer || {};
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const cleanWhatsappNumber = (f.whatsappNumber || "919967160759").replace(/\D/g, "");
 
   return (
     <footer
@@ -36,16 +41,19 @@ export default function Footer({ fromColor = "#121214" }) {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 pb-8 sm:pb-12 border-b border-white/5">
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
             <img
-              src="/logos/logo.png"
+              src={f.logo || "/logos/logo.png"}
               alt="Atrab Aromatics Insignia"
               className="h-14 sm:h-16 w-auto object-contain drop-shadow-[0_0_15px_rgba(212,175,55,0.3)] mx-auto sm:mx-0"
+              onError={(e) => {
+                e.target.src = "/logos/logo.png";
+              }}
             />
             <div>
               <span className="font-cinzel text-lg sm:text-xl tracking-[0.2em] sm:tracking-[0.25em] text-atrab-gold block font-semibold">
-                ATRAB AROMATICS
+                {f.brandName || "ATRAB AROMATICS"}
               </span>
               <p className="font-serif italic text-xs text-atrab-cream/60 mt-0.5">
-                Where Luxury Meets Legacy
+                {f.motto || "Where Luxury Meets Legacy"}
               </p>
             </div>
           </div>
@@ -54,7 +62,7 @@ export default function Footer({ fromColor = "#121214" }) {
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Instagram */}
             <a
-              href="https://www.instagram.com/atrab_aromatics"
+              href={f.instagramUrl || "https://www.instagram.com/atrab_aromatics"}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
@@ -65,7 +73,7 @@ export default function Footer({ fromColor = "#121214" }) {
 
             {/* WhatsApp */}
             <a
-              href="https://wa.me/919967160759?text=Hello%20Atrab%20Aromatics%2C%20I%20would%20like%20to%20inquire%20about%20your%20fragrances"
+              href={`https://wa.me/${cleanWhatsappNumber || "919967160759"}?text=Hello%20Atrab%20Aromatics%2C%20I%20would%20like%20to%20inquire%20about%20your%20fragrances`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
@@ -76,7 +84,7 @@ export default function Footer({ fromColor = "#121214" }) {
 
             {/* Phone */}
             <a
-              href="tel:+919967160759"
+              href={`tel:+${cleanWhatsappNumber || "919967160759"}`}
               aria-label="Direct Phone Line"
               className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-atrab-black hover:bg-atrab-gold hover:shadow-[0_0_15px_rgba(212,175,55,0.5)] hover:-translate-y-1 transition-all duration-300"
             >
@@ -85,7 +93,7 @@ export default function Footer({ fromColor = "#121214" }) {
 
             {/* Facebook */}
             <a
-              href="https://www.facebook.com"
+              href={f.facebookUrl || "https://www.facebook.com"}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
@@ -161,7 +169,7 @@ export default function Footer({ fromColor = "#121214" }) {
 
         {/* Copyright notice */}
         <div className="flex flex-col sm:flex-row items-center justify-between text-center text-xs text-atrab-cream/50 gap-2.5 sm:gap-4">
-          <p>© {currentYear} Atrab Aromatics. All rights reserved.</p>
+          <p>© {currentYear} {f.copyright || "Atrab Aromatics. All rights reserved."}</p>
           <p className="font-cinzel tracking-wider text-[10px] sm:text-[11px] text-atrab-gold/80">
             CRAFTED FOR PERFECTION & ELEGANCE
           </p>

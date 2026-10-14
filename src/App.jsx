@@ -12,6 +12,7 @@ import AllProducts from "./components/AllProducts";
 import ProductDetails from "./components/ProductDetails";
 import Cart from "./components/Cart";
 import { CartProvider, useCart } from "./context/CartContext";
+import { SiteContentProvider } from "./context/SiteContentContext";
 import { triggerRazorpayCheckout } from "./utils/razorpay";
 import { Sparkles, CheckCircle2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -330,8 +331,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <CartProvider>
-      <AppContent />
-    </CartProvider>
+    <SiteContentProvider>
+      <CartProvider>
+        <AppContent />
+      </CartProvider>
+    </SiteContentProvider>
   );
 }

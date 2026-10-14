@@ -169,6 +169,16 @@ service cloud.firestore {
       allow create: if isValidInquiry(request.resource.data);
     }
 
+    /**
+     * 5. site_content collection:
+     * Public read: anyone can read header, hero, about, contact, footer configuration.
+     * Write/Update/Delete: only authenticated admins.
+     */
+    match /site_content/{sectionId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
     // =========================================================================
     // DEFAULT CATCH-ALL
     // =========================================================================

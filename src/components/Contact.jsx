@@ -1,8 +1,12 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Mail, Phone, MapPin, Clock, MessageSquare, Sparkles } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Contact() {
+  const { content } = useSiteContent();
+  const c = content?.contact || {};
+
   return (
     <div className="relative">
       
@@ -22,7 +26,7 @@ export default function Contact() {
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-white/90 font-medium">
-              Atelier & Concierge
+              {c.kicker || "Atelier & Concierge"}
             </span>
           </motion.div>
 
@@ -33,7 +37,7 @@ export default function Contact() {
             transition={{ delay: 0.1 }}
             className="text-[30px] leading-[1.15] sm:leading-tight sm:text-5xl md:text-6xl font-light text-white font-serif tracking-tight"
           >
-            Connect With Our <span className="italic text-amber-200">Fragrance House</span>
+            {c.title || "Connect With Our Fragrance House"}
           </motion.h2>
 
           <motion.p
@@ -43,7 +47,7 @@ export default function Contact() {
             transition={{ delay: 0.2 }}
             className="mt-4 sm:mt-5 text-sm sm:text-base md:text-lg text-white/60 font-light leading-relaxed max-w-xl mx-auto"
           >
-            Allow our master fragrance evaluators to guide your personal scent journey or prepare a bespoke flacon for your collection.
+            {c.subtitle || "Allow our master fragrance evaluators to guide your personal scent journey or prepare a bespoke flacon for your collection."}
           </motion.p>
         </div>
 
@@ -71,10 +75,10 @@ export default function Contact() {
             </p>
 
             <a
-              href="mailto:atrabaromatics00@gmail.com"
+              href={`mailto:${c.email || "atrabaromatics00@gmail.com"}`}
               className="text-sm font-medium text-amber-200 hover:text-white transition-colors tracking-wide underline underline-offset-4 decoration-amber-300/40 break-all"
             >
-              atrabaromatics00@gmail.com
+              {c.email || "atrabaromatics00@gmail.com"}
             </a>
             <span className="text-[11px] text-white/40 mt-3 font-mono">
               Typical response: within 24 hours
@@ -102,13 +106,13 @@ export default function Contact() {
             </p>
 
             <a
-              href="tel:+916360751727"
+              href={`tel:${(c.phone || "+91 63607 51727").replace(/\s+/g, "")}`}
               className="text-base font-serif font-bold text-amber-200 hover:text-white transition-colors tracking-wider sm:tracking-widest whitespace-nowrap"
             >
-              +91 63607 51727
+              {c.phone || "+91 63607 51727"}
             </a>
             <span className="text-[11px] text-white/40 mt-3 font-mono">
-              Mon – Sat: 10:00 AM – 7:00 PM IST
+              {c.hours || "Mon – Sat: 10:00 AM – 7:00 PM IST"}
             </span>
           </motion.div>
 
@@ -133,23 +137,36 @@ export default function Contact() {
             </p>
 
             <div className="w-full space-y-3 sm:space-y-4 text-xs text-left">
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                  Mumbai Boutique
-                </p>
-                <p className="text-white/60 leading-relaxed text-[11px]">
-                  11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080
-                </p>
-              </div>
+              {c.location && !c.location.includes("Heritage Quarter") ? (
+                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
+                  <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
+                    Atelier & Boutiques
+                  </p>
+                  <p className="text-white/70 leading-relaxed text-[11px]">
+                    {c.location}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
+                    <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
+                      Mumbai Boutique
+                    </p>
+                    <p className="text-white/60 leading-relaxed text-[11px]">
+                      11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080
+                    </p>
+                  </div>
 
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                  Melvisharam Boutique
-                </p>
-                <p className="text-white/60 leading-relaxed text-[11px]">
-                  13, Kosa Street, Melvisharam, Ranipet District 632509
-                </p>
-              </div>
+                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
+                    <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
+                      Melvisharam Boutique
+                    </p>
+                    <p className="text-white/60 leading-relaxed text-[11px]">
+                      13, Kosa Street, Melvisharam, Ranipet District 632509
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </motion.div>
 

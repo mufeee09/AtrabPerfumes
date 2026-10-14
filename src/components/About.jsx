@@ -1,31 +1,23 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Sparkles, HeartHandshake, Crown, Shield, Droplets } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function About() {
-  const features = [
-    {
-      icon: Sparkles,
-      title: "Exceptional Quality",
-      description:
-        "Meticulously sourced from the world's most prestigious perfume houses and master perfumers, ensuring unparalleled excellence in every flacon.",
-      highlight: "Pure Botanicals"
-    },
-    {
-      icon: HeartHandshake,
-      title: "Passionate Craftsmanship",
-      description:
-        "Each fragrance is a testament to artisanal dedication, blending ancestral Eastern maceration with French refinement to resonate with the soul.",
-      highlight: "Master Distillation"
-    },
-    {
-      icon: Crown,
-      title: "Timeless Luxury",
-      description:
-        "From weighted crystal flacons to the lingering sillage that marks your passage, we deliver an immersive experience transcending the ordinary.",
-      highlight: "Legacy Presentation"
-    }
-  ];
+  const { content } = useSiteContent();
+  const aboutContent = content?.about || {};
+
+  const kicker = aboutContent.kicker || "Our Story";
+  const title = aboutContent.title || "The Alchemy of Rare Distillations";
+  const description1 =
+    aboutContent.description1 ||
+    "We are passionate curators of the world's most exceptional fragrances. Each scent in our collection is a carefully crafted masterpiece, designed to capture moments, evoke deep memories, and reflect the signature presence of who you are.";
+
+  const defaultIcons = [Sparkles, HeartHandshake, Crown];
+  const features = (aboutContent.features || []).map((feat, idx) => ({
+    ...feat,
+    icon: defaultIcons[idx % defaultIcons.length],
+  }));
 
   return (
     <section id="about" className="relative py-16 sm:py-28 lg:py-36 px-4 sm:px-6 lg:px-8 overflow-hidden">
@@ -50,7 +42,7 @@ export default function About() {
           >
             <Droplets className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-white/90 font-medium font-sans">
-              Our Story
+              {kicker}
             </span>
           </motion.div>
 
@@ -61,8 +53,7 @@ export default function About() {
             transition={{ duration: 0.7, delay: 0.15 }}
             className="text-[30px] sm:text-5xl md:text-6xl font-light text-white font-serif tracking-tight leading-[1.15] sm:leading-tight"
           >
-            Where <strong className="font-semibold italic text-amber-200">Artistry</strong> Meets{" "}
-            <strong className="font-semibold text-white">Essence</strong>
+            {title}
           </motion.h2>
 
           <motion.p
@@ -72,7 +63,7 @@ export default function About() {
             transition={{ duration: 0.7, delay: 0.3 }}
             className="mt-4 sm:mt-6 text-sm sm:text-base md:text-lg text-white/70 font-light leading-relaxed sm:tracking-wide px-1 sm:px-0"
           >
-            We are passionate curators of the world's most exceptional fragrances. Each scent in our collection is a carefully crafted masterpiece, designed to capture moments, evoke deep memories, and reflect the signature presence of who you are.
+            {description1}
           </motion.p>
         </div>
 

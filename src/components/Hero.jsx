@@ -1,8 +1,21 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Sparkles, ChevronDown, Award, Compass, ShieldCheck } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Hero() {
+  const { content } = useSiteContent();
+  const heroContent = content?.hero || {};
+
+  const pillText = heroContent.pillText || "Where Luxury Meets Legacy";
+  const headlinePart1 = heroContent.headlinePart1 || "Discover Your";
+  const headlineAccent = heroContent.headlineAccent || "Signature Scent";
+  const subtitle =
+    heroContent.subtitle ||
+    "Artisanal extrait de parfum sculpted with rare botanicals, noble woods, and precious resins. An unforgettable olfactory footprint.";
+  const primaryCta = heroContent.primaryCta || "Explore Collection";
+  const secondaryCta = heroContent.secondaryCta || "Our Heritage";
+
   const scrollToCollection = () => {
     const el = document.getElementById("products");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -29,7 +42,7 @@ export default function Hero() {
         >
           <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-300" />
           <span className="text-[10px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.3em] whitespace-nowrap text-amber-100 font-medium">
-            Where Luxury Meets Legacy
+            {pillText}
           </span>
         </motion.div>
 
@@ -40,9 +53,9 @@ export default function Hero() {
           transition={{ duration: 0.9, delay: 0.15 }}
           className="text-[40px] sm:text-6xl md:text-7xl lg:text-8xl font-light tracking-tight text-white font-serif leading-[1.1] sm:leading-[1.05]"
         >
-          Discover Your <br />
+          {headlinePart1} <br />
           <span className="font-normal italic font-serif bg-gradient-to-r from-amber-200 via-white to-amber-100 bg-clip-text text-transparent">
-            Signature Scent
+            {headlineAccent}
           </span>
         </motion.h1>
 
@@ -53,7 +66,7 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 0.3 }}
           className="mt-5 sm:mt-8 max-w-2xl text-[15px] sm:text-lg md:text-xl text-white/70 font-light leading-relaxed sm:tracking-wide font-sans"
         >
-          Artisanal extrait de parfum sculpted with rare botanicals, noble woods, and precious resins. An unforgettable olfactory footprint.
+          {subtitle}
         </motion.p>
 
         {/* CTA Buttons */}
@@ -70,7 +83,7 @@ export default function Hero() {
             {/* Shimmer effect */}
             <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-amber-200/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
             <span className="relative z-10 flex items-center justify-center gap-2">
-              Explore Collections
+              {primaryCta}
             </span>
           </button>
 
@@ -78,7 +91,7 @@ export default function Hero() {
             href="#about"
             className="w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-full border border-white/20 bg-white/[0.03] backdrop-blur-md text-white/90 hover:text-white hover:border-white/40 text-xs sm:text-sm tracking-[0.2em] uppercase transition-all duration-300 hover:bg-white/[0.08]"
           >
-            Our Heritage
+            {secondaryCta}
           </a>
         </motion.div>
 

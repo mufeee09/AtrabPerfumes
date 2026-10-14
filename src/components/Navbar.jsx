@@ -2,51 +2,27 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Navbar({ onOpenCart }) {
   const { cartCount } = useCart();
+  const { content } = useSiteContent();
+  const headerContent = content?.header || {};
+
+  const logo = headerContent.logo || "/logos/logo.png";
+  const brandName = headerContent.brandName || "Atrab Aromatics";
+  const brandSubtitle = headerContent.brandSubtitle || "Haute Parfumerie";
+  const navLinks = headerContent.links || [
+    { name: "Home", href: "#home" },
+    { name: "Our Story", href: "#about" },
+    { name: "The Collection", href: "#products" },
+    { name: "Bespoke & Contact", href: "#contact" },
+  ];
+
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const [activeHref, setActiveHref] = useState("#home");
-
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setScrolled(window.scrollY > 40);
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    // Disable right click with luxury toast notice
-    const handleContextMenu = (e) => {
-      e.preventDefault();
-      setNotice("Exclusive olfactory creations deserve exclusive care — right-click is gracefully disabled ✨");
-      setTimeout(() => setNotice(null), 3500);
-      return false;
-    };
-
-    window.addEventListener("contextmenu", handleContextMenu);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("contextmenu", handleContextMenu);
-    };
-  }, []);
-
-  const navLinks = [
-    { name: "Home", href: "#home" },
-    { name: "Our Story", href: "#about" },
-    { name: "The Collection", href: "#products" },
-    { name: "Gallery", href: "#gallery" },
-    { name: "Bespoke & Contact", href: "#contact" },
-  ];
 
   // Highlight the link of the section currently in the middle of the screen
   useEffect(() => {
@@ -94,17 +70,17 @@ export default function Navbar({ onOpenCart }) {
           >
             <div className="relative w-9 h-9 sm:w-11 sm:h-11 xl:w-10 xl:h-10 2xl:w-11 2xl:h-11 rounded-full overflow-hidden border border-amber-300/40 p-1 bg-black/40 backdrop-blur-md group-hover:border-amber-300 transition-colors shadow-sm shrink-0">
               <img
-                src="/logos/logo.png"
-                alt="Atrab Aromatics Insignia"
+                src={logo}
+                alt={`${brandName} Insignia`}
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
               />
             </div>
             <div className="flex flex-col min-w-0">
               <span className="font-serif text-[13px] min-[380px]:text-sm sm:text-lg xl:text-[17px] 2xl:text-lg leading-tight tracking-[0.12em] min-[380px]:tracking-[0.16em] sm:tracking-[0.22em] 2xl:tracking-[0.25em] text-white uppercase font-medium group-hover:text-amber-200 transition-colors whitespace-nowrap">
-                Atrab Aromatics
+                {brandName}
               </span>
               <span className="mt-0.5 text-[8px] sm:text-[9px] tracking-[0.24em] sm:tracking-[0.34em] whitespace-nowrap text-amber-200/80 uppercase font-sans font-light">
-                Haute Parfumerie
+                {brandSubtitle}
               </span>
             </div>
           </a>

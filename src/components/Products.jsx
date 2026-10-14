@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Search, Sparkles, X, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
@@ -7,6 +7,31 @@ import { PRODUCTS } from "../data/products";
 export default function Products({ onOpenCheckout, onViewAll, onSelectProduct }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [productsList, setProductsList] = useState(() => {
+    try {
+      const saved = localStorage.getItem("atrab_custom_products");
+      return saved ? JSON.parse(saved) : PRODUCTS;
+    } catch {
+      return PRODUCTS;
+    }
+  });
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      try {
+        const saved = localStorage.getItem("atrab_custom_products");
+        if (saved) setProductsList(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    window.addEventListener("storage", handleUpdate);
+    window.addEventListener("atrab_products_updated", handleUpdate);
+    return () => {
+      window.removeEventListener("storage", handleUpdate);
+      window.removeEventListener("atrab_products_updated", handleUpdate);
+    };
+  }, []);
 
   const categories = [
     { id: "all", label: "Complete Collection" },
@@ -16,7 +41,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
     { id: "woody", label: "Resinous Oud & Woods" }
   ];
 
-  const filteredProducts = PRODUCTS.filter((item) => {
+  const filteredProducts = productsList.filter((item) => {
     const matchesSearch =
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -50,7 +75,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-300/30 bg-white/[0.04] backdrop-blur-md mb-5 sm:mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-300/30 bg-white/[0.04] mb-5 sm:mb-6"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-amber-100 font-medium">
@@ -124,7 +149,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
         {/* Product Cards Responsive Grid */}
         {filteredProducts.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start gap-x-3 gap-y-4 sm:gap-6 xl:gap-5 2xl:gap-7">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-4 sm:gap-6 xl:gap-5 2xl:gap-7">
               {displayedProducts.map((product) => (
                 <ProductCard
                   key={product.id}

@@ -48,12 +48,12 @@ export default function ProductCard({ product, onSelectProduct }) {
       onClick={handleCardClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col min-w-0 rounded-2xl sm:rounded-3xl bg-[#1d1e22] border border-white/10 hover:border-amber-300/50 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-500 overflow-hidden cursor-pointer"
+      className="group relative flex flex-col min-w-0 rounded-2xl sm:rounded-3xl bg-[#1d1e22] border border-white/10 hover:border-amber-300/50 shadow-[0_8px_32px_rgba(0,0,0,0.35)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-[border-color,box-shadow] duration-500 overflow-hidden cursor-pointer"
     >
       {/* Top Badge (Bestseller / Summer Signature) */}
       {product.badge && (
         <div className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 right-2.5 sm:right-auto z-20 flex">
-          <span className="inline-block max-w-full truncate px-2.5 py-1 rounded-full text-[9px] leading-none font-semibold tracking-[0.14em] uppercase bg-black/65 backdrop-blur-md text-amber-200 border border-amber-300/30">
+          <span className="inline-block max-w-full truncate px-2 sm:px-2.5 py-1 rounded-full text-[8px] sm:text-[9px] leading-none font-semibold tracking-[0.06em] sm:tracking-[0.14em] uppercase bg-black/65 backdrop-blur-md text-amber-200 border border-amber-300/30">
             {product.badge}
           </span>
         </div>
@@ -127,25 +127,26 @@ export default function ProductCard({ product, onSelectProduct }) {
       </div>
 
       {/* Product Details Section: Title, Description, Price, Add to Cart */}
-      <div className="p-4 sm:p-5 flex flex-col flex-grow text-left min-w-0">
+      <div className="p-3 sm:p-5 flex flex-col flex-grow text-left min-w-0">
         
         {/* Name / Title */}
-        <h3 className="text-lg sm:text-xl font-serif font-medium text-white group-hover:text-amber-100 transition-colors tracking-wide truncate">
+        <h3 className="text-[15px] sm:text-xl leading-snug font-serif font-medium text-white group-hover:text-amber-100 transition-colors tracking-wide truncate">
           {product.name}
         </h3>
 
         {/* Short Description */}
-        <p className="mt-2 text-xs sm:text-[13px] text-white/60 font-light leading-relaxed line-clamp-2 min-h-[2.7em]">
+        <p className="mt-1 sm:mt-2 text-[11.5px] sm:text-[13px] text-white/60 font-light leading-[1.45] sm:leading-relaxed line-clamp-2 min-h-[2.9em] sm:min-h-[2.7em]">
           {product.description}
         </p>
 
         {/* Price & Add to Cart Action */}
-        <div className="mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-white/40">From</span>
+        <div className="mt-auto pt-3 sm:pt-0">
+        <div className="sm:mt-4 pt-3 sm:pt-3.5 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-baseline sm:flex-col sm:items-start justify-between">
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-white/40">From</span>
             <div className="flex items-baseline gap-0.5 text-white">
-              <span className="text-xs font-medium text-amber-200">₹</span>
-              <span className="font-serif text-xl sm:text-2xl font-semibold tracking-normal tabular-nums">
+              <span className="text-[11px] sm:text-xs font-medium text-amber-200">₹</span>
+              <span className="font-serif text-[19px] sm:text-2xl leading-none sm:leading-normal font-semibold tracking-normal tabular-nums">
                 {defaultVolume.price}
               </span>
             </div>
@@ -153,11 +154,12 @@ export default function ProductCard({ product, onSelectProduct }) {
 
           <button
             onClick={handleAddToCartClick}
-            className="group/btn relative inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-xs uppercase tracking-wider transition-all duration-300 shadow-[0_4px_15px_rgba(255,255,255,0.12)] hover:shadow-[0_6px_20px_rgba(255,255,255,0.25)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            className="group/btn relative w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-auto px-3 sm:px-4 sm:py-2.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-[10.5px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-wider whitespace-nowrap transition-all duration-300 shadow-[0_4px_15px_rgba(255,255,255,0.12)] hover:shadow-[0_6px_20px_rgba(255,255,255,0.25)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           >
-            <ShoppingBag className="w-3.5 h-3.5 text-black" />
+            <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-black" />
             <span>Add to Cart</span>
           </button>
+        </div>
         </div>
 
       </div>

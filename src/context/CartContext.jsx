@@ -34,11 +34,13 @@ export function CartProvider({ children }) {
     const itemKey = `${product.id}-${vol.label}`;
 
     setCart((prevCart) => {
-      const existingIndex = prevCart.findIndex((item) => item.id === itemKey);
-      if (existingIndex > -1) {
-        const updated = [...prevCart];
-        updated[existingIndex].quantity += quantity;
-        return updated;
+      const exists = prevCart.some((item) => item.id === itemKey);
+      if (exists) {
+        // Return NEW item objects (never mutate state) — StrictMode runs this
+        // updater twice in development, so mutation would add the quantity twice.
+        return prevCart.map((item) =>
+          item.id === itemKey ? { ...item, quantity: item.quantity + quantity } : item
+        );
       } else {
         return [
           ...prevCart,
@@ -67,19 +69,25 @@ export function CartProvider({ children }) {
   };
 
   const updateVolume = (id, newVolume) => {
-    setCart((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const newId = `${item.productId}-${newVolume.label}`;
-          return {
-            ...item,
-            id: newId,
-            selectedVolume: newVolume,
-          };
-        }
-        return item;
-      })
-    );
+    setCart((prev) => {
+      const current = prev.find((item) => item.id === id);
+      if (!current) return prev;
+      const newId = `${current.productId}-${newVolume.label}`;
+      if (newId === id) return prev;
+
+      const target = prev.find((item) => item.id === newId);
+      if (target) {
+        // That size is already in the bag — merge the quantities into one row
+        return prev
+          .filter((item) => item.id !== id)
+          .map((item) =>
+            item.id === newId ? { ...item, quantity: item.quantity + current.quantity } : item
+          );
+      }
+      return prev.map((item) =>
+        item.id === id ? { ...item, id: newId, selectedVolume: newVolume } : item
+      );
+    });
   };
 
   const removeFromCart = (id) => {

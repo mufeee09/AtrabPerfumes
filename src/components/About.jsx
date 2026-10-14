@@ -46,7 +46,7 @@ export default function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.05] backdrop-blur-md mb-5 sm:mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.05] mb-5 sm:mb-6"
           >
             <Droplets className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-white/90 font-medium font-sans">
@@ -88,7 +88,7 @@ export default function About() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.7, delay: index * 0.15 }}
                 whileHover={{ y: -10, transition: { duration: 0.3 } }}
-                className="group relative px-6 py-7 sm:p-10 rounded-3xl bg-white/[0.04] backdrop-blur-md transform-gpu will-change-transform border border-white/10 hover:border-amber-400/40 shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-all duration-500 overflow-hidden flex flex-col items-center text-center"
+                className="group relative px-6 py-7 sm:p-10 rounded-3xl bg-white/[0.04] border border-white/10 hover:border-amber-400/40 shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow] duration-500 overflow-hidden flex flex-col items-center text-center"
               >
                 {/* Subtle Hover Gradient Glow */}
                 <div className="absolute inset-0 bg-gradient-to-b from-amber-400/[0.06] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -121,7 +121,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="mt-10 sm:mt-20 px-6 py-8 sm:p-12 rounded-3xl glass-panel-elevated text-center max-w-4xl mx-auto border border-amber-300/20"
+          className="mt-10 sm:mt-20 px-6 py-8 sm:p-12 rounded-3xl glass-panel-static bg-white/[0.07] text-center max-w-4xl mx-auto border border-amber-300/20"
         >
           <p className="text-sm sm:text-base md:text-lg italic font-serif text-amber-100/90 leading-relaxed">
             “True perfumery is neither chemistry nor fashion. It is the sacred art of bottling an emotion and letting it whisper for hours upon the skin.”

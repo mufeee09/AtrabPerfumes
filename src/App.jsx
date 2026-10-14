@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import Loader from "./components/Loader";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -16,9 +16,24 @@ import { triggerRazorpayCheckout } from "./utils/razorpay";
 import { Sparkles, CheckCircle2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
+// Stealth Administrative Portal (Code-Split: never loaded on the public boutique)
+const AdminPortal = lazy(() => import("./admin/AdminPortal"));
+
+const checkIsAdminRoute = () => {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.replace(/\/+$/, "");
+  const hash = window.location.hash.replace(/\/+$/, "");
+  return (
+    path === "/secure/admin/panel" ||
+    hash === "#/secure/admin/panel" ||
+    hash === "#admin"
+  );
+};
+
 function AppContent() {
   const { toastMessage, clearCart } = useCart();
-  const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(checkIsAdminRoute);
+  const [loading, setLoading] = useState(!checkIsAdminRoute());
   const [loadProgress, setLoadProgress] = useState(0);
   const [footerFromColor, setFooterFromColor] = useState("#121214");
 
@@ -29,21 +44,19 @@ function AppContent() {
   const mainRef = useRef(null);
 
   useEffect(() => {
-    // Initial hash sync
-    const hash = window.location.hash;
-    if (hash === "#all-products") {
-      setCurrentView("all-products");
-    } else if (hash === "#cart") {
-      setCurrentView("cart");
-    }
+    // Initial sync
+    const handleRouteSync = (e) => {
+      const isNowAdmin = checkIsAdminRoute();
+      setIsAdmin(isNowAdmin);
+      if (isNowAdmin) return;
 
-    const handlePopState = (e) => {
-      const page = e.state?.page;
-      if (page === "all-products") {
+      const page = e?.state?.page;
+      const hash = window.location.hash;
+      if (page === "all-products" || hash === "#all-products") {
         setCurrentView("all-products");
-      } else if (page === "cart") {
+      } else if (page === "cart" || hash === "#cart") {
         setCurrentView("cart");
-      } else if (page === "product-details" && e.state?.product) {
+      } else if (page === "product-details" && e?.state?.product) {
         setSelectedProduct(e.state.product);
         setCurrentView("product-details");
       } else {
@@ -57,8 +70,14 @@ function AppContent() {
       }
     };
 
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    handleRouteSync();
+
+    window.addEventListener("popstate", handleRouteSync);
+    window.addEventListener("hashchange", handleRouteSync);
+    return () => {
+      window.removeEventListener("popstate", handleRouteSync);
+      window.removeEventListener("hashchange", handleRouteSync);
+    };
   }, []);
 
   useEffect(() => {
@@ -197,6 +216,33 @@ function AppContent() {
     });
   };
 
+  const handleExitAdmin = () => {
+    window.history.pushState({ page: "home" }, "", "/#products");
+    setIsAdmin(false);
+    setCurrentView("home");
+    setTimeout(() => {
+      const el = document.getElementById("products");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  };
+
+  if (isAdmin) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#141416] flex flex-col items-center justify-center text-amber-200">
+            <div className="flex items-center gap-3 font-serif tracking-widest text-xs sm:text-sm">
+              <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></div>
+              <span>ACCESSING ADMINISTRATIVE SECURE TERMINAL...</span>
+            </div>
+          </div>
+        }
+      >
+        <AdminPortal onExitToStore={handleExitAdmin} />
+      </Suspense>
+    );
+  }
+
   return (
     <>
       {loading && <Loader progress={loadProgress} />}
@@ -206,25 +252,31 @@ function AppContent() {
           loading ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
       >
-        {/* Floating Cart Toast Feedback */}
-        <AnimatePresence>
-          {toastMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -40, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -20, scale: 0.95 }}
-              transition={{ duration: 0.3 }}
-              className="fixed top-24 left-1/2 -translate-x-1/2 z-[9999] px-6 py-3.5 rounded-full bg-black/90 backdrop-blur-xl border border-amber-300/50 text-amber-100 text-xs sm:text-sm font-medium shadow-[0_10px_35px_rgba(0,0,0,0.8)] flex items-center gap-3 cursor-pointer"
-              onClick={handleOpenCart}
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{toastMessage}</span>
-              <span className="text-[11px] underline text-amber-200 ml-1 font-mono uppercase tracking-wider">
-                View Bag →
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Floating Cart Toast Feedback — wrapper centres it; motion only animates the inner card */}
+        <div className="fixed inset-x-0 top-[76px] sm:top-24 z-[9999] flex justify-center px-4 pointer-events-none">
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                key="cart-toast"
+                initial={{ opacity: 0, y: -24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -16, scale: 0.97 }}
+                transition={{ duration: 0.3 }}
+                className="pointer-events-auto w-full max-w-md sm:w-auto pl-3.5 pr-2 py-2 sm:pl-5 rounded-2xl sm:rounded-full bg-black/90 backdrop-blur-xl border border-amber-300/40 text-amber-100 shadow-[0_10px_35px_rgba(0,0,0,0.8)] flex items-center gap-3 cursor-pointer"
+                onClick={handleOpenCart}
+                role="status"
+              >
+                <CheckCircle2 className="w-[18px] h-[18px] text-emerald-400 shrink-0" />
+                <span className="flex-1 min-w-0 text-[13px] sm:text-sm font-medium leading-snug line-clamp-2">
+                  {toastMessage}
+                </span>
+                <span className="shrink-0 inline-flex items-center h-8 px-3 rounded-full bg-amber-300/15 border border-amber-300/30 text-[10px] sm:text-[11px] text-amber-200 font-semibold uppercase tracking-wider whitespace-nowrap">
+                  View Bag
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {currentView === "home" && (
           <>
@@ -237,7 +289,7 @@ function AppContent() {
                 onSelectProduct={handleSelectProduct}
                 onViewAll={handleViewAllProducts}
               />
-              <ImageCarousel />
+              {/* <ImageCarousel /> */}
               <section id="contact" className="py-16 sm:py-24 lg:py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
                 <Contact />
                 <ContactForm />

@@ -10,9 +10,32 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
   const { cartCount } = useCart();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [productsList, setProductsList] = useState(() => {
+    try {
+      const saved = localStorage.getItem("atrab_custom_products");
+      return saved ? JSON.parse(saved) : PRODUCTS;
+    } catch {
+      return PRODUCTS;
+    }
+  });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+
+    const handleUpdate = () => {
+      try {
+        const saved = localStorage.getItem("atrab_custom_products");
+        if (saved) setProductsList(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    window.addEventListener("storage", handleUpdate);
+    window.addEventListener("atrab_products_updated", handleUpdate);
+    return () => {
+      window.removeEventListener("storage", handleUpdate);
+      window.removeEventListener("atrab_products_updated", handleUpdate);
+    };
   }, []);
 
   const categories = [
@@ -23,7 +46,7 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
     { id: "woody", label: "Resinous Oud & Woods" }
   ];
 
-  const filteredProducts = PRODUCTS.filter((item) => {
+  const filteredProducts = productsList.filter((item) => {
     const matchesSearch =
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -169,7 +192,7 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
 
         {/* All Products Grid */}
         {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start gap-6 xl:gap-5 2xl:gap-7 max-w-md sm:max-w-none mx-auto">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-4 sm:gap-6 xl:gap-5 2xl:gap-7">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}

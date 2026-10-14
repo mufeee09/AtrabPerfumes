@@ -18,7 +18,7 @@ export default function Contact() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.04] backdrop-blur-md mb-5 sm:mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.04] mb-5 sm:mb-6"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-white/90 font-medium">
@@ -57,7 +57,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <Mail className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
@@ -88,7 +88,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.15 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <Phone className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
@@ -119,7 +119,7 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.3 }}
             whileHover={{ y: -8 }}
-            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel-static border border-white/10 hover:border-amber-300/40 shadow-xl transition-[border-color,box-shadow] duration-500 text-center flex flex-col items-center"
           >
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
               <MapPin className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />

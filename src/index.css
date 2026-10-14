@@ -42,6 +42,10 @@
     color: #f1f1f1;
     overflow-x: hidden;
     font-family: var(--font-sans);
+    /* Playfair Display defaults to old-style numerals (6 rises, 9 drops below the line).
+       Lining figures keep every price sitting on one even baseline. Inherited site-wide,
+       and independent of Tailwind's tabular-nums utility. */
+    font-feature-settings: "lnum" 1;
   }
 
   ::selection {
@@ -81,6 +85,17 @@ main > section:nth-of-type(even) {
   border-top: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
   transform: translateZ(0);
+}
+
+/* Same look as .glass-panel but WITHOUT backdrop-filter / forced GPU transform.
+   Use on elements that framer-motion animates (whileInView / whileHover): a
+   backdrop-filter layer mid-transform can be painted at a stale size/position
+   in Chrome, leaving a ghost rectangle and hiding the card content. */
+.glass-panel-static {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
 }
 
 .glass-panel-elevated {

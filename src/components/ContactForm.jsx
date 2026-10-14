@@ -68,30 +68,30 @@ export default function ContactForm() {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto mt-16 px-4">
-      <div className="glass-panel relative rounded-3xl p-8 md:p-12 border border-atrab-gold/20 shadow-2xl backdrop-blur-md transform-gpu will-change-transform bg-gradient-to-b from-black/80 to-black/50 overflow-hidden">
+    <div className="w-full max-w-3xl mx-auto mt-10 sm:mt-16">
+      <div className="glass-panel relative rounded-[22px] sm:rounded-3xl px-4 pt-7 pb-5 sm:p-8 md:p-12 border border-atrab-gold/20 shadow-2xl backdrop-blur-md transform-gpu will-change-transform bg-gradient-to-b from-black/80 to-black/50 overflow-hidden">
         {/* Decorative corner glows */}
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-[radial-gradient(circle,_rgba(198,160,82,0.1)_0%,_transparent_70%)] rounded-full pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-[radial-gradient(circle,_rgba(255,255,255,0.04)_0%,_transparent_70%)] rounded-full pointer-events-none" />
 
-        <div className="relative text-center mb-10">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-cinzel text-atrab-gold border border-atrab-gold/30 bg-atrab-gold/5 uppercase tracking-widest mb-3">
+        <div className="relative text-center mb-6 sm:mb-10 px-1 sm:px-0">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] sm:text-xs font-cinzel text-atrab-gold border border-atrab-gold/30 bg-atrab-gold/5 uppercase tracking-widest mb-3">
             <Sparkles className="w-3.5 h-3.5 text-atrab-gold" />
             Concierge Inquiry
           </span>
-          <h3 className="text-2xl md:text-3xl font-serif text-atrab-cream">
+          <h3 className="text-[22px] sm:text-2xl md:text-3xl leading-[1.25] sm:leading-snug font-serif text-atrab-cream">
             Bespoke Fragrance Consultation
           </h3>
-          <p className="text-sm font-light text-atrab-cream/60 mt-2 max-w-md mx-auto">
+          <p className="text-[13px] sm:text-sm leading-relaxed font-light text-atrab-cream/60 mt-2 max-w-md mx-auto">
             Share your preferences, custom gifting requirements, or showroom appointment requests.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Full Name */}
             <div>
-              <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+              <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80 mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
                 Full Name *
               </label>
               <input
@@ -101,13 +101,13 @@ export default function ContactForm() {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g. Lord Alexander"
-                className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+                className="w-full h-12 sm:h-auto px-4 sm:py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm"
               />
             </div>
 
             {/* Phone Number */}
             <div>
-              <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+              <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80 mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
                 Contact Number *
               </label>
               <input
@@ -118,14 +118,14 @@ export default function ContactForm() {
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+91 98765 43210"
-                className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+                className="w-full h-12 sm:h-auto px-4 sm:py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm"
               />
             </div>
           </div>
 
           {/* Email Address */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
+            <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80 mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
               Email Address *
             </label>
             <input
@@ -135,14 +135,15 @@ export default function ContactForm() {
               value={formData.email}
               onChange={handleChange}
               placeholder="alexander@domain.com"
-              className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm"
+              className="w-full h-12 sm:h-auto px-4 sm:py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm"
             />
           </div>
 
           {/* Message */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-atrab-gold/80 mb-2 font-cinzel">
-              Your Message or Olfactory Preference *
+            <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80 mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
+              <span className="sm:hidden">Your Message *</span>
+              <span className="hidden sm:inline">Your Message or Olfactory Preference *</span>
             </label>
             <textarea
               name="message"
@@ -151,14 +152,14 @@ export default function ContactForm() {
               value={formData.message}
               onChange={handleChange}
               placeholder="Tell us what accords you adore — oudh, ambery warmth, crisp aldehydes, or custom bottle engraving..."
-              className="w-full px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-sm resize-none"
+              className="w-full min-h-[120px] px-4 py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm leading-relaxed resize-none"
             />
           </div>
 
           {/* Status Message */}
           {status.message && (
             <div
-              className={`p-4 rounded-xl flex items-center gap-3 text-sm ${
+              className={`p-3.5 sm:p-4 rounded-xl flex items-start sm:items-center gap-3 text-[13px] sm:text-sm leading-relaxed ${
                 status.state === "error"
                   ? "bg-red-950/40 border border-red-500/30 text-red-200"
                   : status.state === "success"
@@ -181,14 +182,15 @@ export default function ContactForm() {
           <button
             type="submit"
             disabled={status.state === "loading"}
-            className="w-full py-4 rounded-xl font-cinzel text-xs tracking-[0.2em] uppercase font-semibold text-atrab-black bg-gradient-to-r from-atrab-gold via-atrab-lightgold to-atrab-gold shadow-lg shadow-atrab-gold/20 hover:shadow-atrab-gold/40 hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-12 sm:h-auto sm:py-4 px-4 mt-1 sm:mt-0 rounded-xl font-sans sm:font-cinzel text-[12px] sm:text-xs tracking-[0.16em] sm:tracking-[0.2em] uppercase font-semibold text-atrab-black bg-gradient-to-r from-atrab-gold via-atrab-lightgold to-atrab-gold shadow-lg shadow-atrab-gold/20 hover:shadow-atrab-gold/40 hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {status.state === "loading" ? (
               <span>Transmitting Request...</span>
             ) : (
               <>
-                <span>Transmit To Master Perfumer</span>
-                <Send className="w-4 h-4 text-atrab-black" />
+                <span className="sm:hidden">Send Inquiry</span>
+                <span className="hidden sm:inline">Transmit To Master Perfumer</span>
+                <Send className="w-4 h-4 shrink-0 text-atrab-black" />
               </>
             )}
           </button>

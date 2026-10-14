@@ -11,8 +11,13 @@
   --color-atrab-gold: #c6a052;
   --color-atrab-gold-light: #dfba73;
   --color-atrab-champagne: #f3e5cb;
+  /* Tokens used across components that were missing from the theme */
+  --color-atrab-lightgold: #dfba73;
+  --color-atrab-cream: #f5efe3;
+  --color-atrab-black: #0a0a0b;
 
   --font-serif: "Playfair Display", "Cinzel", Georgia, serif;
+  --font-cinzel: "Cinzel", "Playfair Display", serif;
   --font-display: "Cinzel", "Playfair Display", serif;
   --font-sans: "Plus Jakarta Sans", "Lato", sans-serif;
 }
@@ -25,6 +30,8 @@
   }
 
   html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

@@ -13,12 +13,12 @@ export default function Contact() {
       <div className="relative z-10 max-w-7xl mx-auto">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16 lg:mb-20">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.04] backdrop-blur-md mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/[0.04] backdrop-blur-md mb-5 sm:mb-6"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.3em] text-white/90 font-medium">
@@ -31,7 +31,7 @@ export default function Contact() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
-            className="text-3xl sm:text-5xl md:text-6xl font-light text-white font-serif tracking-tight"
+            className="text-[30px] leading-[1.15] sm:leading-tight sm:text-5xl md:text-6xl font-light text-white font-serif tracking-tight"
           >
             Connect With Our <span className="italic text-amber-200">Fragrance House</span>
           </motion.h2>
@@ -41,14 +41,14 @@ export default function Contact() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.2 }}
-            className="mt-5 text-sm sm:text-base md:text-lg text-white/60 font-light leading-relaxed max-w-xl mx-auto"
+            className="mt-4 sm:mt-5 text-sm sm:text-base md:text-lg text-white/60 font-light leading-relaxed max-w-xl mx-auto"
           >
             Allow our master fragrance evaluators to guide your personal scent journey or prepare a bespoke flacon for your collection.
           </motion.p>
         </div>
 
         {/* Contact Information 3-Column Glass Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
           
           {/* Card 1: Email Us */}
           <motion.div
@@ -57,16 +57,16 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -8 }}
-            className="group relative p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
-              <Mail className="w-7 h-7 text-amber-200" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
+              <Mail className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
             </div>
 
             <h3 className="text-xl font-serif text-white font-medium mb-2">
               Email Atelier
             </h3>
-            <p className="text-xs text-white/50 mb-6">
+            <p className="text-xs text-white/50 mb-4 sm:mb-6">
               Inquiries, bulk bespoke orders & private consultations
             </p>
 
@@ -88,22 +88,22 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.15 }}
             whileHover={{ y: -8 }}
-            className="group relative p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
-              <Phone className="w-7 h-7 text-amber-200" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
+              <Phone className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
             </div>
 
             <h3 className="text-xl font-serif text-white font-medium mb-2">
               Concierge Line
             </h3>
-            <p className="text-xs text-white/50 mb-6">
+            <p className="text-xs text-white/50 mb-4 sm:mb-6">
               Instant fragrance guidance & order dispatch status
             </p>
 
             <a
               href="tel:+916360751727"
-              className="text-base font-serif font-bold text-amber-200 hover:text-white transition-colors tracking-widest"
+              className="text-base font-serif font-bold text-amber-200 hover:text-white transition-colors tracking-wider sm:tracking-widest whitespace-nowrap"
             >
               +91 63607 51727
             </a>
@@ -119,10 +119,10 @@ export default function Contact() {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.3 }}
             whileHover={{ y: -8 }}
-            className="group relative p-8 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
+            className="group relative px-6 py-7 sm:p-10 rounded-3xl glass-panel border border-white/10 hover:border-amber-300/40 shadow-xl transition-all duration-500 text-center flex flex-col items-center"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
-              <MapPin className="w-7 h-7 text-amber-200" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-white/10 to-white/5 border border-white/15 flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 group-hover:border-amber-300/50 transition-all duration-500 shadow-md">
+              <MapPin className="w-6 h-6 sm:w-7 sm:h-7 text-amber-200" />
             </div>
 
             <h3 className="text-xl font-serif text-white font-medium mb-2">
@@ -132,7 +132,7 @@ export default function Contact() {
               Experience the essences firsthand
             </p>
 
-            <div className="w-full space-y-4 text-xs text-left">
+            <div className="w-full space-y-3 sm:space-y-4 text-xs text-left">
               <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
                 <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
                   Mumbai Boutique

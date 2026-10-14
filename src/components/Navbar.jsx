@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight } from "lucide-react";
+import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight, ShoppingBag } from "lucide-react";
+import { useCart } from "../context/CartContext";
 
-export default function Navbar() {
+export default function Navbar({ onOpenCart }) {
+  const { cartCount } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -69,20 +71,20 @@ export default function Navbar() {
           <a
             href="#home"
             onClick={(e) => handleNavClick(e, "#home")}
-            className="flex items-center gap-3 sm:gap-4 group cursor-pointer focus:outline-none"
+            className="flex items-center gap-2.5 sm:gap-4 group cursor-pointer focus:outline-none min-w-0"
           >
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-amber-300/40 p-1 bg-black/40 backdrop-blur-md group-hover:border-amber-300 transition-colors shadow-sm">
+            <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-amber-300/40 p-1 bg-black/40 backdrop-blur-md group-hover:border-amber-300 transition-colors shadow-sm shrink-0">
               <img
                 src="/logos/logo.png"
                 alt="Atrab Aromatics Insignia"
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-base sm:text-xl tracking-[0.25em] text-white uppercase font-medium group-hover:text-amber-200 transition-colors">
+            <div className="flex flex-col min-w-0">
+              <span className="font-serif text-sm sm:text-lg tracking-[0.18em] sm:tracking-[0.25em] text-white uppercase font-medium group-hover:text-amber-200 transition-colors truncate">
                 Atrab Aromatics
               </span>
-              <span className="text-[9px] tracking-[0.35em] text-amber-200/80 uppercase font-sans font-light">
+              <span className="text-[8px] sm:text-[9px] tracking-[0.3em] sm:tracking-[0.35em] whitespace-nowrap text-amber-200/80 uppercase font-sans font-light">
                 Haute Parfumerie
               </span>
             </div>
@@ -103,27 +105,47 @@ export default function Navbar() {
             ))}
           </nav>
 
-          {/* Desktop Right CTA Action */}
-          <div className="hidden sm:flex items-center gap-4">
-            <a
-              href="#contact"
-              onClick={(e) => handleNavClick(e, "#contact")}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-amber-300/40 hover:border-amber-300 bg-amber-400/5 hover:bg-amber-400/15 text-amber-100 hover:text-white text-xs tracking-[0.18em] uppercase font-sans transition-all duration-300 hover:shadow-[0_0_20px_rgba(198,160,82,0.25)]"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Concierge</span>
-            </a>
-          </div>
-
-          {/* Mobile Hamburger Button */}
-          <div className="flex lg:hidden items-center gap-2">
+          {/* Right Header Actions */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            
+            {/* Shopping Bag / Cart Icon Button */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2.5 rounded-full bg-white/5 border border-white/10 text-white hover:text-amber-200 focus:outline-none transition-colors"
-              aria-label="Toggle navigation drawer"
+              onClick={onOpenCart}
+              aria-label="View shopping bag"
+              className="relative p-2.5 sm:px-4 sm:py-2.5 rounded-full border border-amber-300/40 bg-amber-400/5 hover:bg-amber-400/15 text-amber-100 hover:text-white text-xs tracking-wider uppercase transition-all duration-300 hover:shadow-[0_0_15px_rgba(198,160,82,0.25)] flex items-center gap-2 cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <ShoppingBag className="w-4 h-4 text-amber-300" />
+              <span className="hidden md:inline font-sans font-medium">Bag</span>
+              {cartCount > 0 && (
+                <span className="w-5 h-5 rounded-full bg-amber-300 text-black text-[11px] font-bold flex items-center justify-center font-mono">
+                  {cartCount}
+                </span>
+              )}
             </button>
+
+            {/* Desktop Concierge Link */}
+            <div className="hidden sm:flex items-center">
+              <a
+                href="#contact"
+                onClick={(e) => handleNavClick(e, "#contact")}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 hover:border-amber-300/60 bg-white/[0.04] hover:bg-white/[0.08] text-white/90 hover:text-white text-xs tracking-[0.18em] uppercase font-sans transition-all duration-300"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>Concierge</span>
+              </a>
+            </div>
+
+            {/* Mobile Hamburger Button */}
+            <div className="flex lg:hidden items-center">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2.5 rounded-full bg-white/5 border border-white/10 text-white hover:text-amber-200 focus:outline-none transition-colors"
+                aria-label="Toggle navigation drawer"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
+
           </div>
 
         </div>
@@ -154,6 +176,17 @@ export default function Navbar() {
             </div>
 
             <div className="flex flex-col gap-3 pt-4">
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenCart();
+                }}
+                className="w-full py-3.5 rounded-xl border border-amber-300/40 bg-amber-400/10 text-amber-100 font-semibold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4 text-amber-300" />
+                <span>View Bag ({cartCount})</span>
+              </button>
+
               <a
                 href="https://wa.me/919967160759?text=Hello%20Atrab%20Aromatics%2C%20I%20would%20like%20to%20inquire%20about%20your%20fragrances"
                 target="_blank"

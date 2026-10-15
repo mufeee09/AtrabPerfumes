@@ -51,6 +51,15 @@ function applyCors(req, res) {
 const fail = (res, status, code, error) => res.status(status).json({ code, error });
 
 export default async function handler(req, res) {
+  try {
+    return await handle(req, res);
+  } catch (err) {
+    console.error("set-admin-password crashed:", err);
+    if (!res.headersSent) return fail(res, 500, "internal", `Unexpected server error: ${err?.message || err}`);
+  }
+}
+
+async function handle(req, res) {
   const originOk = applyCors(req, res);
   if (req.method === "OPTIONS") return res.status(originOk ? 204 : 403).end();
   if (!originOk) return fail(res, 403, "origin-not-allowed", "This website is not allowed to call the password service. Add its URL to ALLOWED_ORIGINS in Vercel.");
@@ -58,10 +67,15 @@ export default async function handler(req, res) {
 
   let admin;
   try {
-    admin = getAdmin();
+    admin = await getAdmin();
   } catch (err) {
-    console.error("Firebase Admin init failed:", err.message);
-    return fail(res, 500, "not-configured", "Password service is not configured: check FIREBASE_SERVICE_ACCOUNT in Vercel.");
+    console.error("Firebase Admin init failed:", err);
+    return fail(
+      res,
+      500,
+      err?.code === "not-configured" ? "not-configured" : "init-failed",
+      err?.code === "not-configured" ? err.message : `Password service could not start: ${err?.message || err}`
+    );
   }
   const { auth, db, FieldValue } = admin;
 

@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, ShoppingBag, Sparkles, Clock, Compass, Layers, ShieldCheck, Plus, Minus, Check } from "lucide-react";
 import confetti from "canvas-confetti";
 import Footer from "./Footer";
 import { useCart } from "../context/CartContext";
+import { normalizeProduct, getDefaultVolumeOption, getVisibleNoteTiers } from "../context/SiteContentContext";
 
-export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }) {
+export default function ProductDetails({ product: rawProduct, onBack, onOpenCart, onBuyNow }) {
   const { addToCart, cartCount } = useCart();
-  const [selectedVolume, setSelectedVolume] = useState(
-    product.volumeOptions[1] || product.volumeOptions[0]
-  );
+  // Admin-created flacons (and products restored from browser history) may use
+  // the older data shape — normalise so every field below is always present.
+  const product = useMemo(() => normalizeProduct(rawProduct), [rawProduct]);
+  const [selectedVolume, setSelectedVolume] = useState(() => getDefaultVolumeOption(product));
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [addedSuccess, setAddedSuccess] = useState(false);
@@ -17,6 +19,8 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     setActiveImageIndex(0);
+    setSelectedVolume(getDefaultVolumeOption(product));
+    setQuantity(1);
   }, [product]);
 
   const imageCount = product.images.length;
@@ -38,11 +42,8 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
     showImage(activeImageIndex + (dx < 0 ? 1 : -1));
   };
 
-  const noteRows = [
-    { label: "Top", notes: product.notes.top },
-    { label: "Heart", notes: product.notes.heart },
-    { label: "Base", notes: product.notes.base },
-  ];
+  // Only active tiers that have notes (core Top/Heart/Base + any admin extras), in admin order
+  const noteRows = getVisibleNoteTiers(product).map((t) => ({ label: t.label, notes: t.notes }));
 
   const handleAddToCart = () => {
     confetti({
@@ -183,7 +184,7 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
 
             {/* Eyebrow: fragrance family */}
             <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-amber-200/80 leading-relaxed">
-              {product.family}
+              {product.family || product.category}
             </span>
 
             {/* Name */}
@@ -192,11 +193,15 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
             </h1>
 
             {/* Tagline · concentration */}
-            <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="text-[15px] sm:text-base font-serif italic text-amber-200/85">{product.tagline}</span>
-              <span className="text-white/25">·</span>
-              <span className="text-[13px] text-white/50">{product.concentration}</span>
-            </p>
+            {(product.tagline || product.concentration) && (
+              <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                {product.tagline && (
+                  <span className="text-[15px] sm:text-base font-serif italic text-amber-200/85">{product.tagline}</span>
+                )}
+                {product.tagline && product.concentration && <span className="text-white/25">·</span>}
+                {product.concentration && <span className="text-[13px] text-white/50">{product.concentration}</span>}
+              </p>
+            )}
 
             {/* Price */}
             <div className="mt-5 sm:mt-6 flex items-end justify-between gap-4">
@@ -222,7 +227,10 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
             {/* Size selector */}
             <div className="mt-7">
               <span className="block mb-3 text-[11px] uppercase tracking-[0.2em] text-white/50 font-medium">Size</span>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div
+                className="grid gap-2 sm:gap-3"
+                style={{ gridTemplateColumns: `repeat(${Math.min(product.volumeOptions.length, 3)}, minmax(0, 1fr))` }}
+              >
                 {product.volumeOptions.map((vol) => {
                   const isSelected = selectedVolume.label === vol.label;
                   return (
@@ -308,24 +316,28 @@ export default function ProductDetails({ product, onBack, onOpenCart, onBuyNow }
 
             {/* Fragrance notes */}
             <section className="mt-9 sm:mt-10">
-              <div className="flex items-center gap-2 mb-1">
-                <Layers className="w-4 h-4 text-amber-300" />
-                <h2 className="text-[11px] uppercase tracking-[0.2em] text-white/60 font-medium">Fragrance Notes</h2>
-              </div>
-              <dl className="divide-y divide-white/[0.07] border-b border-white/[0.07]">
-                {noteRows.map(({ label, notes }) => (
-                  <div key={label} className="grid grid-cols-[64px_1fr] sm:grid-cols-[88px_1fr] gap-x-4 py-3.5">
-                    <dt className="pt-0.5 text-[11px] uppercase tracking-[0.16em] font-semibold text-amber-200/85">{label}</dt>
-                    <dd className="text-[14px] text-white/80 leading-relaxed">{notes.join(" · ")}</dd>
+              {noteRows.length > 0 && (
+                <>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Layers className="w-4 h-4 text-amber-300" />
+                    <h2 className="text-[11px] uppercase tracking-[0.2em] text-white/60 font-medium">Fragrance Notes</h2>
                   </div>
-                ))}
-              </dl>
+                  <dl className="divide-y divide-white/[0.07] border-b border-white/[0.07]">
+                    {noteRows.map(({ label, notes }, i) => (
+                      <div key={`${label}-${i}`} className="grid grid-cols-[84px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-x-4 py-3.5">
+                        <dt className="pt-0.5 text-[11px] uppercase tracking-[0.14em] font-semibold text-amber-200/85 leading-snug break-words">{label}</dt>
+                        <dd className="text-[14px] text-white/80 leading-relaxed">{notes.join(" · ")}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {[
                   { Icon: Clock, label: "Longevity", value: product.longevity },
                   { Icon: Compass, label: "Sillage", value: product.sillage },
-                ].map(({ Icon, label, value }) => (
+                ].filter((s) => s.value).map(({ Icon, label, value }) => (
                   <div key={label} className="px-3.5 py-3 rounded-xl bg-white/[0.025] border border-white/[0.07]">
                     <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-white/45">
                       <Icon className="w-3.5 h-3.5 text-amber-300" />

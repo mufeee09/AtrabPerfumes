@@ -1,19 +1,7 @@
 import React from "react";
-import { Sparkles, ArrowUp, Phone, MessageSquare } from "lucide-react";
-import { useSiteContent } from "../context/SiteContentContext";
-
-// Crisp inline SVGs for brand logos not in lucide
-const InstagramIcon = () => (
-  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-  </svg>
-);
-
-const FacebookIcon = () => (
-  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-    <path d="M9 8H6v4h3v12h5V12h3.642L18 8h-4V6.333C14 5.374 14.5 5 15.667 5H18V0h-3.808C10.597 0 9 1.583 9 4.615V8z" />
-  </svg>
-);
+import { Sparkles, ArrowUp } from "lucide-react";
+import { useSiteContent, getLocationMapUrl, normalizeSocialLinks, getSocialHref } from "../context/SiteContentContext";
+import SocialIcon from "./SocialIcon";
 
 export default function Footer({ fromColor = "#121214" }) {
   const currentYear = new Date().getFullYear();
@@ -24,8 +12,8 @@ export default function Footer({ fromColor = "#121214" }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const cleanWhatsappNumber = (f.whatsappNumber || "919967160759").replace(/\D/g, "");
-  const cleanPhoneNumber = (f.directPhone || f.whatsappNumber || "919967160759").replace(/\D/g, "");
+  // Admin-managed channels (active only, in admin order)
+  const socialLinks = normalizeSocialLinks(f).filter((l) => l.active && l.value);
 
   const maisonLinks = f.maisonLinks && f.maisonLinks.length > 0 ? f.maisonLinks : [
     { label: "Our History & Craft", href: "#about" },
@@ -81,48 +69,25 @@ export default function Footer({ fromColor = "#121214" }) {
           </div>
 
           {/* Social connections */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            {/* Instagram */}
-            <a
-              href={f.instagramUrl || "https://www.instagram.com/atrab_aromatics"}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-white hover:border-transparent hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] hover:shadow-[0_0_15px_rgba(220,39,67,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <InstagramIcon />
-            </a>
-
-            {/* WhatsApp */}
-            <a
-              href={`https://wa.me/${cleanWhatsappNumber || "919967160759"}?text=Hello%20Atrab%20Aromatics%2C%20I%20would%20like%20to%20inquire%20about%20your%20fragrances`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="WhatsApp"
-              className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-white hover:border-transparent hover:bg-[#25D366] hover:shadow-[0_0_15px_rgba(37,211,102,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <MessageSquare className="w-5 h-5" />
-            </a>
-
-            {/* Phone */}
-            <a
-              href={`tel:+${cleanPhoneNumber || "919967160759"}`}
-              aria-label="Direct Phone Line"
-              className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-atrab-black hover:bg-atrab-gold hover:shadow-[0_0_15px_rgba(212,175,55,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <Phone className="w-5 h-5" />
-            </a>
-
-            {/* Facebook */}
-            <a
-              href={f.facebookUrl || "https://www.facebook.com"}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Facebook"
-              className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-white hover:border-transparent hover:bg-[#1877F2] hover:shadow-[0_0_15px_rgba(24,119,242,0.5)] hover:-translate-y-1 transition-all duration-300"
-            >
-              <FacebookIcon />
-            </a>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            {socialLinks.map((link) => {
+              const href = getSocialHref(link);
+              const external = link.type === "url" || link.type === "whatsapp";
+              return (
+                <a
+                  key={link.id}
+                  href={href}
+                  {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  aria-label={link.name}
+                  title={link.name}
+                  className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border border-atrab-gold/30 flex items-center justify-center text-atrab-gold hover:text-white hover:border-atrab-gold hover:bg-atrab-gold/10 hover:shadow-[0_0_15px_rgba(212,175,55,0.35)] hover:-translate-y-1 transition-all duration-300 overflow-hidden ${
+                    link.icon ? "p-2" : ""
+                  }`}
+                >
+                  <SocialIcon link={link} className={link.icon ? "w-full h-full" : "w-5 h-5"} />
+                </a>
+              );
+            })}
 
             {/* Back to top */}
             <button
@@ -175,8 +140,20 @@ export default function Footer({ fromColor = "#121214" }) {
               {(content?.contact?.locations && content.contact.locations.length > 0) ? (
                 content.contact.locations.map((loc, idx) => (
                   <React.Fragment key={loc.id || idx}>
-                    <li className={idx > 0 ? "pt-2" : ""}><span className="text-atrab-cream">{loc.name}</span></li>
-                    <li className="text-atrab-cream/50">{loc.address}</li>
+                    <li className={idx > 0 ? "pt-2" : ""}>
+                      <a
+                        href={getLocationMapUrl(loc)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group/floc block hover:text-atrab-gold transition-colors"
+                        title={`Open ${loc.name || "this boutique"} in Maps`}
+                      >
+                        <span className="text-atrab-cream group-hover/floc:text-atrab-gold transition-colors">{loc.name}</span>
+                        <span className="block mt-1 text-atrab-cream/50 group-hover/floc:text-atrab-cream/80 underline decoration-atrab-gold/30 underline-offset-2">
+                          {loc.address}
+                        </span>
+                      </a>
+                    </li>
                   </React.Fragment>
                 ))
               ) : (

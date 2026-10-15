@@ -3,10 +3,12 @@ import { motion } from "framer-motion";
 import { Search, Sparkles, X, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { PRODUCTS } from "../data/products";
-import { useSiteContent } from "../context/SiteContentContext";
+import { useSiteContent, getActiveProducts } from "../context/SiteContentContext";
 
 export default function Products({ onOpenCheckout, onViewAll, onSelectProduct }) {
-  const { content, productsList = PRODUCTS } = useSiteContent();
+  const { content, productsList: allProducts = PRODUCTS } = useSiteContent();
+  // Inactive flacons (switched off in the admin) are hidden from customers
+  const productsList = getActiveProducts(allProducts);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
 
@@ -31,7 +33,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.family.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.notes.top.concat(item.notes.heart, item.notes.base).some((n) => n.toLowerCase().includes(searchTerm.toLowerCase()));
+      (item.allNotes || []).some((n) => n.toLowerCase().includes(searchTerm.toLowerCase()));
 
     if (!matchesSearch) return false;
 
@@ -161,7 +163,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
                   <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-amber-200/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                 </button>
                 <p className="text-[11px] uppercase tracking-widest text-white/40 mt-3 font-sans">
-                  Showing 4 of {PRODUCTS.length} curated flacons
+                  Showing 4 of {productsList.length} curated flacons
                 </p>
               </div>
             )}

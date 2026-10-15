@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AdminLogin from "./AdminLogin";
 import AdminTwoFactor from "./AdminTwoFactor";
 import AdminDashboard from "./AdminDashboard";
 import { ArrowLeft } from "lucide-react";
 
-import { auth } from "../firebase/config";
-import { signOut } from "firebase/auth";
+import { auth, db } from "../firebase/config";
+import { doc, onSnapshot } from "firebase/firestore";
+import { signOut, onAuthStateChanged } from "firebase/auth";
+import { getAdminAccess, accessDeniedMessage, getPanelLogo, DEFAULT_PANEL_LOGO, ROLE_OPTIONS } from "./adminAccess";
 
 export default function AdminPortal({ onExitToStore }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -20,7 +22,78 @@ export default function AdminPortal({ onExitToStore }) {
     }
   });
 
-  const handleLoginSuccess = (userData) => {
+  const [adminRecord, setAdminRecord] = useState(null); // { uid, email, role, active, displayName }
+  const [accessError, setAccessError] = useState("");
+  const [panelLogo, setPanelLogo] = useState(DEFAULT_PANEL_LOGO);
+
+  useEffect(() => {
+    getPanelLogo().then(setPanelLogo);
+  }, []);
+
+  const denyAccess = async (message) => {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.error("Firebase signOut error:", e);
+    }
+    try {
+      sessionStorage.removeItem("atrab_admin_session");
+    } catch {
+      /* ignore */
+    }
+    setAdminRecord(null);
+    setCurrentUser(null);
+    setAccessError(message);
+    setStep("login");
+  };
+
+  // Restored sessions (page reload) must still be a registered, active admin
+  useEffect(() => {
+    if (step !== "dashboard" || adminRecord) return;
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        denyAccess("Your session has expired. Please sign in again.");
+        return;
+      }
+      const res = await getAdminAccess(user.uid);
+      if (res.ok) setAdminRecord(res.record);
+      else denyAccess(accessDeniedMessage(res.reason));
+    });
+    return unsub;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, adminRecord]);
+
+  // Live watch: if a SuperAdmin disables or removes this admin (or changes
+  // their role) while they are inside the panel, react immediately.
+  const watchedUid = step === "dashboard" ? adminRecord?.uid : null;
+  useEffect(() => {
+    if (!watchedUid) return;
+    const unsub = onSnapshot(
+      doc(db, "admins", watchedUid),
+      (snap) => {
+        if (!snap.exists()) return denyAccess(accessDeniedMessage("missing"));
+        const data = snap.data();
+        if (data.active === false) return denyAccess(accessDeniedMessage("inactive"));
+        if (!ROLE_OPTIONS.includes(data.role)) return denyAccess(accessDeniedMessage("invalid-role"));
+        setAdminRecord((prev) =>
+          prev && prev.role === data.role && prev.displayName === data.displayName ? prev : { ...prev, ...data, uid: watchedUid }
+        );
+      },
+      (err) => console.warn("Admin access watch failed:", err)
+    );
+    return unsub;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedUid]);
+
+  const handleLoginSuccess = async (userData) => {
+    // Gate BEFORE 2FA: only registered, active admins continue
+    setAccessError("");
+    const res = await getAdminAccess(userData.uid);
+    if (!res.ok) {
+      await denyAccess(accessDeniedMessage(res.reason));
+      return;
+    }
+    setAdminRecord(res.record);
     setCurrentUser(userData);
     setStep("2fa");
   };
@@ -46,6 +119,7 @@ export default function AdminPortal({ onExitToStore }) {
       console.error("Session storage error:", e);
     }
     setCurrentUser(null);
+    setAdminRecord(null);
     setStep("login");
   };
 
@@ -76,11 +150,23 @@ export default function AdminPortal({ onExitToStore }) {
       className="min-h-screen text-atrab-cream font-sans selection:bg-atrab-gold selection:text-atrab-black flex flex-col"
     >
       {step === "dashboard" ? (
-        <AdminDashboard onLogout={handleLogout} onExitToStore={handleExit} />
+        adminRecord ? (
+          <AdminDashboard
+            onLogout={handleLogout}
+            onExitToStore={handleExit}
+            adminRecord={adminRecord}
+            panelLogo={panelLogo}
+            onPanelLogoChange={setPanelLogo}
+          />
+        ) : (
+          <div className="min-h-screen flex items-center justify-center text-xs font-mono text-white/50">
+            Verifying administrator access…
+          </div>
+        )
       ) : (
         <div className="relative min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden">
           {/* Subtle top exit button back to boutique */}
-          <div className="absolute top-6 left-6 z-20">
+          <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20">
             <button
               onClick={handleExit}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-black/40 hover:bg-white/10 text-white/70 hover:text-white text-xs uppercase tracking-widest transition-all cursor-pointer"
@@ -91,15 +177,16 @@ export default function AdminPortal({ onExitToStore }) {
           </div>
 
           {/* Stepper Views */}
-          <div className="w-full max-w-xl flex justify-center relative z-10 py-12">
+          <div className="w-full max-w-xl flex justify-center relative z-10 pt-16 pb-8 sm:py-12">
             {step === "login" && (
-              <AdminLogin onLoginSuccess={handleLoginSuccess} />
+              <AdminLogin onLoginSuccess={handleLoginSuccess} accessError={accessError} logoUrl={panelLogo} />
             )}
             {step === "2fa" && (
               <AdminTwoFactor
                 user={currentUser}
                 onVerifySuccess={handleTwoFactorSuccess}
                 onCancel={handleCancel2FA}
+                logoUrl={panelLogo}
               />
             )}
           </div>

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Sparkles, ShieldCheck, ArrowRight } from "lucide-react";
 import Footer from "./Footer";
 import { useCart } from "../context/CartContext";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function Cart({ onBack, onCheckout }) {
   const {
@@ -13,13 +14,21 @@ export default function Cart({ onBack, onCheckout }) {
     cartCount,
     cartTotal,
   } = useCart();
+  const { productsList } = useSiteContent();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
+  // Items whose flacon was switched to Inactive (or removed) in the admin
+  const isUnavailable = (item) => {
+    const live = productsList.find((p) => p.id === (item.productId || item.product?.id));
+    return !live || live.active === false;
+  };
+  const unavailableCount = cart.filter(isUnavailable).length;
+
   const handleCheckoutClick = () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || unavailableCount > 0) return;
     onCheckout({
       items: cart,
       totalAmount: cartTotal,
@@ -111,7 +120,9 @@ export default function Cart({ onBack, onCheckout }) {
             <div className="lg:col-span-2 space-y-3 sm:space-y-6">
               {cart.map((item) => {
                 const product = item.product;
-                const volOptions = product.volumeOptions || [];
+                // Offer the sizes the admin currently sells (cart items are snapshots)
+                const liveProduct = productsList.find((p) => p.id === (item.productId || product.id));
+                const volOptions = liveProduct?.volumeOptions || product.volumeOptions || [];
 
                 return (
                   <div
@@ -137,6 +148,11 @@ export default function Cart({ onBack, onCheckout }) {
                           <h3 className="text-[17px] sm:text-lg leading-snug font-serif text-white font-medium truncate mt-1 sm:mt-0.5">
                             {product.name}
                           </h3>
+                          {isUnavailable(item) && (
+                            <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-red-500/10 text-red-300 border border-red-500/25">
+                              Currently unavailable — please remove
+                            </span>
+                          )}
                         </div>
 
                         {/* Delete Button */}
@@ -150,7 +166,10 @@ export default function Cart({ onBack, onCheckout }) {
                       </div>
 
                       {/* Volume (ml) Switcher */}
-                      <div className="mt-2.5 sm:mt-3 grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2 sm:flex-wrap">
+                      <div
+                        className="mt-2.5 sm:mt-3 grid gap-1.5 sm:flex sm:items-center sm:gap-2 sm:flex-wrap"
+                        style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(volOptions.length, 1), 3)}, minmax(0, 1fr))` }}
+                      >
                         <span className="hidden sm:inline text-[11px] text-white/50 uppercase tracking-wider font-mono mr-1">
                           Size:
                         </span>
@@ -254,9 +273,16 @@ export default function Cart({ onBack, onCheckout }) {
               </div>
 
               {/* Proceed to Payment Button */}
+              {unavailableCount > 0 && (
+                <p role="alert" className="mb-3 text-[12px] leading-snug text-red-300 text-center">
+                  {unavailableCount === 1 ? "1 item is" : `${unavailableCount} items are`} no longer available. Remove{" "}
+                  {unavailableCount === 1 ? "it" : "them"} to continue.
+                </p>
+              )}
               <button
                 onClick={handleCheckoutClick}
-                className="w-full h-[52px] sm:h-auto sm:py-4 rounded-full bg-white hover:bg-amber-100 text-black font-semibold text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] whitespace-nowrap flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-102 cursor-pointer"
+                disabled={unavailableCount > 0}
+                className="w-full h-[52px] sm:h-auto sm:py-4 rounded-full bg-white hover:bg-amber-100 text-black font-semibold text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] whitespace-nowrap flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-102 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-white"
               >
                 <Sparkles className="w-4 h-4 text-black" />
                 <span>Proceed to Checkout</span>

@@ -12,7 +12,7 @@ import AllProducts from "./components/AllProducts";
 import ProductDetails from "./components/ProductDetails";
 import Cart from "./components/Cart";
 import { CartProvider, useCart } from "./context/CartContext";
-import { SiteContentProvider } from "./context/SiteContentContext";
+import { SiteContentProvider, useSiteContent } from "./context/SiteContentContext";
 import { triggerRazorpayCheckout } from "./utils/razorpay";
 import { Sparkles, CheckCircle2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -41,6 +41,23 @@ function AppContent() {
   // Navigation state: "home" | "all-products" | "product-details" | "cart"
   const [currentView, setCurrentView] = useState("home");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const { productsList } = useSiteContent();
+  // Always render the LIVE version of the selected flacon (history.state holds a
+  // snapshot that may be stale after admin edits)
+  const liveSelectedProduct = selectedProduct
+    ? productsList.find((p) => p.id === selectedProduct.id) || selectedProduct
+    : null;
+  const selectedIsUnavailable = Boolean(liveSelectedProduct && liveSelectedProduct.active === false);
+
+  // A flacon switched to Inactive in the admin is no longer viewable — send the customer to the collection
+  useEffect(() => {
+    if (currentView === "product-details" && selectedIsUnavailable) {
+      window.history.replaceState({ page: "home" }, "", "#products");
+      setCurrentView("home");
+      setSelectedProduct(null);
+      setTimeout(() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    }
+  }, [currentView, selectedIsUnavailable]);
   const [previousView, setPreviousView] = useState("home");
   const mainRef = useRef(null);
 
@@ -309,9 +326,9 @@ function AppContent() {
           />
         )}
 
-        {currentView === "product-details" && selectedProduct && (
+        {currentView === "product-details" && liveSelectedProduct && !selectedIsUnavailable && (
           <ProductDetails
-            product={selectedProduct}
+            product={liveSelectedProduct}
             onBack={handleBackFromProductDetails}
             onOpenCart={handleOpenCart}
             onBuyNow={handleCheckout}

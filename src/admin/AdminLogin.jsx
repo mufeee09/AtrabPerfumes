@@ -3,7 +3,7 @@ import { Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound, AlertCircle } from "luc
 import { auth } from "../firebase/config";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
-export default function AdminLogin({ onLoginSuccess }) {
+export default function AdminLogin({ onLoginSuccess, accessError = "", logoUrl = "/logos/logo.png" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -25,11 +25,11 @@ export default function AdminLogin({ onLoginSuccess }) {
     try {
       // Sign in with Firebase
       const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-      setIsSubmitting(false);
-      onLoginSuccess({
+      await onLoginSuccess({
         email: userCredential.user.email,
         uid: userCredential.user.uid,
       });
+      setIsSubmitting(false);
     } catch (err) {
       console.error("Firebase auth error:", err);
       setIsSubmitting(false);
@@ -49,8 +49,8 @@ export default function AdminLogin({ onLoginSuccess }) {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto px-4">
-      <div className="relative rounded-3xl p-8 sm:p-10 bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl overflow-hidden text-left">
+    <div className="w-full max-w-md mx-auto px-0 sm:px-4">
+      <div className="relative rounded-3xl px-5 py-7 sm:p-10 bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl overflow-hidden text-left">
         {/* Decorative corner glows */}
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -59,7 +59,8 @@ export default function AdminLogin({ onLoginSuccess }) {
         <div className="text-center mb-8 relative z-10">
           <div className="w-16 h-16 rounded-full p-2 bg-black/60 border border-amber-300/40 mx-auto mb-4 flex items-center justify-center shadow-lg">
             <img
-              src="/logos/logo.png"
+              src={logoUrl || "/logos/logo.png"}
+              onError={(e) => (e.currentTarget.src = "/logos/logo.png")}
               alt="Atrab Insignia"
               className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
             />
@@ -78,10 +79,10 @@ export default function AdminLogin({ onLoginSuccess }) {
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5 relative z-10" autoComplete="off">
-          {error && (
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2.5">
+          {(error || accessError) && (
+            <div role="alert" className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-              <span>{error}</span>
+              <span>{error || accessError}</span>
             </div>
           )}
 
@@ -138,7 +139,7 @@ export default function AdminLogin({ onLoginSuccess }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            className="w-full mt-2 py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
               <span>Authenticating...</span>

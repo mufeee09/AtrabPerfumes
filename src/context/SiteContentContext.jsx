@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { db } from "../firebase/config";
 import { doc, getDoc, setDoc, collection, getDocs, writeBatch } from "firebase/firestore";
+import { auth } from "../firebase/config";
 import { PRODUCTS } from "../data/products";
 
 export const DEFAULT_SITE_CONTENT = {
@@ -102,11 +103,13 @@ export const DEFAULT_SITE_CONTENT = {
         id: "loc-1",
         name: "Mumbai Boutique",
         address: "11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080",
+        mapUrl: "",
       },
       {
         id: "loc-2",
         name: "Melvisharam Boutique",
         address: "13, Kosa Street, Melvisharam, Ranipet District 632509",
+        mapUrl: "",
       },
     ],
     email: "atrabaromatics00@gmail.com",
@@ -122,6 +125,8 @@ export const DEFAULT_SITE_CONTENT = {
     whatsappNumber: "+916360751727",
     instagramUrl: "https://www.instagram.com/atrab_aromatics",
     facebookUrl: "https://facebook.com",
+    // Editable list of footer social / contact channels (built from the legacy fields above when absent)
+    socialLinks: null,
     copyright: "Atrab Aromatics. All Rights Reserved. Crafted for Olfactory Royalty.",
     bottomTagline: "CRAFTED FOR PERFECTION & ELEGANCE",
     // 4 Columns
@@ -151,6 +156,287 @@ export const DEFAULT_SITE_CONTENT = {
 };
 
 const SiteContentContext = createContext(null);
+
+/* ------------------------------------------------------------------
+ * FOOTER SOCIAL CHANNELS
+ * ------------------------------------------------------------------
+ * Each channel: { id, name, type, value, icon, builtinIcon, active }
+ *   type  — "url" | "whatsapp" | "phone" | "email"
+ *   icon  — uploaded logo URL (Cloudinary); empty → builtinIcon / initial letter
+ */
+export const SOCIAL_LINK_TYPES = [
+  { id: "url", label: "Website / Profile URL", placeholder: "https://www.instagram.com/yourbrand" },
+  { id: "whatsapp", label: "WhatsApp Number", placeholder: "+91 63607 51727" },
+  { id: "phone", label: "Phone Number", placeholder: "+91 63607 51727" },
+  { id: "email", label: "Email Address", placeholder: "hello@yourbrand.com" },
+];
+export const MAX_SOCIAL_LINKS = 10;
+
+const digitsOnly = (v) => String(v || "").replace(/\D/g, "");
+
+/** Footer channels in display order, migrating the legacy 4 fixed fields on first use */
+export function normalizeSocialLinks(footer = {}) {
+  if (Array.isArray(footer.socialLinks)) {
+    return footer.socialLinks
+      .filter(Boolean)
+      .map((l, i) => ({
+        id: String(l.id || `social-${i}`),
+        name: String(l.name || "").trim(),
+        type: SOCIAL_LINK_TYPES.some((t) => t.id === l.type) ? l.type : "url",
+        value: String(l.value || "").trim(),
+        icon: String(l.icon || ""),
+        builtinIcon: l.builtinIcon || "",
+        active: l.active !== false,
+      }));
+  }
+  const legacy = [
+    { id: "social-instagram", name: "Instagram", type: "url", value: footer.instagramUrl || "https://www.instagram.com/atrab_aromatics", builtinIcon: "instagram" },
+    { id: "social-whatsapp", name: "WhatsApp", type: "whatsapp", value: footer.whatsappNumber || "", builtinIcon: "whatsapp" },
+    { id: "social-phone", name: "Phone", type: "phone", value: footer.directPhone || footer.whatsappNumber || "", builtinIcon: "phone" },
+    { id: "social-facebook", name: "Facebook", type: "url", value: footer.facebookUrl || "", builtinIcon: "facebook" },
+  ];
+  return legacy.filter((l) => l.value).map((l) => ({ ...l, icon: "", active: true }));
+}
+
+/** Returns "" when valid, else a short error message */
+export function validateSocialLink(link) {
+  if (!link.name) return "Add a name (used for accessibility and tooltips).";
+  const v = link.value;
+  if (!v) return "Add the link or number.";
+  if (link.type === "url") {
+    try {
+      const u = new URL(v);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return "Use a full link starting with https://";
+    } catch {
+      return "Use a full link starting with https://";
+    }
+  } else if (link.type === "whatsapp" || link.type === "phone") {
+    if (digitsOnly(v).length < 8) return "Enter the full number with country code, e.g. +91 63607 51727.";
+  } else if (link.type === "email") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter a valid email address.";
+  }
+  return "";
+}
+
+/** The href a footer channel should open */
+export function getSocialHref(link) {
+  const v = link?.value || "";
+  switch (link?.type) {
+    case "whatsapp":
+      return `https://wa.me/${digitsOnly(v)}?text=${encodeURIComponent("Hello Atrab Aromatics, I would like to inquire about your fragrances")}`;
+    case "phone":
+      return `tel:+${digitsOnly(v)}`;
+    case "email":
+      return `mailto:${v}`;
+    default:
+      return v;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * ATELIER LOCATION MAP LINKS
+ * ------------------------------------------------------------------ */
+const MAP_HOSTS = [
+  /(^|\.)google\.[a-z.]+$/, // google.com/maps, google.co.in/maps …
+  /^maps\.google\.[a-z.]+$/,
+  /^maps\.app\.goo\.gl$/, // Google Maps "Share" links
+  /^goo\.gl$/,
+  /^g\.page$/,
+  /^g\.co$/,
+  /^maps\.apple\.com$/,
+  /(^|\.)bing\.com$/,
+  /(^|\.)openstreetmap\.org$/,
+];
+
+/** True when `url` is an http(s) link to a known maps service */
+export function isValidMapUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  try {
+    const u = new URL(url.trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (!MAP_HOSTS.some((re) => re.test(host))) return false;
+    // google.* must actually point at Maps (not e.g. google.com/search)
+    if (/(^|\.)google\.[a-z.]+$/.test(host) && !host.startsWith("maps.") && !u.pathname.startsWith("/maps")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Google Maps search for an address — used as a fallback and as the admin's "find it" helper */
+export const mapSearchUrl = (query) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(query || "").trim())}`;
+
+/** The link a customer should open for a location (admin's pin, else an address search) */
+export function getLocationMapUrl(loc) {
+  if (!loc) return "";
+  if (isValidMapUrl(loc.mapUrl)) return loc.mapUrl.trim();
+  const q = [loc.name, loc.address].filter(Boolean).join(", ");
+  return q ? mapSearchUrl(q) : "";
+}
+
+/* ------------------------------------------------------------------
+ * PRODUCT SHAPE — single source of truth for admin + storefront
+ * ------------------------------------------------------------------
+ * The admin form saves prices as `volumePricing` ({"30ml": 129, ...}) while the
+ * original catalogue uses `volumeOptions` ([{label, price, popular}]). The
+ * storefront reads volumeOptions, so admin price edits never showed and an
+ * admin-created flacon crashed ProductDetails. normalizeProduct() always returns
+ * BOTH shapes plus safe defaults for every field the UI reads.
+ */
+/* ---- Volumes: any number of sizes, each with its own ml + price ---- */
+export const VOLUME_LABELS = ["30ml", "50ml", "100ml"]; // starter sizes for a NEW flacon
+export const MAX_VOLUMES = 6;
+const FALLBACK_PRICES = { "30ml": 129, "50ml": 199, "100ml": 349 };
+const FALLBACK_IMAGE = "/images/641460.webp";
+
+/** "30ml" / "30 ML" / 30 → 30 (NaN when not a positive number) */
+export const parseMl = (label) => {
+  const n = parseFloat(String(label ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : NaN;
+};
+export const mlLabel = (ml) => `${Number(ml)}ml`;
+
+/* ---- Notes: 3 permanent core tiers (status only) + admin-defined extra tiers ---- */
+export const CORE_NOTE_TIERS = [
+  { id: "top", label: "Top", title: "Head Notes", time: "First 15 minutes" },
+  { id: "heart", label: "Heart", title: "Heart Notes", time: "2 to 4 hours" },
+  { id: "base", label: "Base", title: "Base Notes", time: "8 to 12+ hours" },
+];
+const CORE_IDS = CORE_NOTE_TIERS.map((t) => t.id);
+
+const toList = (v) =>
+  Array.isArray(v)
+    ? v.map((x) => String(x).trim()).filter(Boolean)
+    : typeof v === "string"
+    ? v.split(",").map((x) => x.trim()).filter(Boolean)
+    : [];
+
+function normalizeVolumes(p) {
+  // 1. Prefer the explicit list (admin + original catalogue)
+  let list = (Array.isArray(p.volumeOptions) ? p.volumeOptions : [])
+    .map((o) => ({ ml: parseMl(o?.label ?? o?.ml), price: Number(o?.price), popular: Boolean(o?.popular) }))
+    .filter((o) => Number.isFinite(o.ml));
+  // 2. Older admin saves only had a {"30ml": 129, ...} map
+  if (!list.length && p.volumePricing && typeof p.volumePricing === "object") {
+    list = Object.entries(p.volumePricing)
+      .map(([label, price]) => ({ ml: parseMl(label), price: Number(price), popular: false }))
+      .filter((o) => Number.isFinite(o.ml));
+  }
+  // 3. Nothing usable → starter sizes
+  if (!list.length) {
+    list = VOLUME_LABELS.map((l) => ({ ml: parseMl(l), price: FALLBACK_PRICES[l], popular: false }));
+  }
+
+  // De-duplicate by ml (first wins), sort small → large, sanitise prices
+  const seen = new Set();
+  list = list
+    .filter((o) => (seen.has(o.ml) ? false : seen.add(o.ml)))
+    .sort((x, y) => x.ml - y.ml)
+    .map((o) => ({
+      label: mlLabel(o.ml),
+      price: Number.isFinite(o.price) && o.price > 0 ? o.price : FALLBACK_PRICES[mlLabel(o.ml)] || 199,
+      popular: o.popular,
+    }));
+
+  // Default size: explicit field → popular flag → 50ml → middle option
+  const labels = list.map((o) => o.label);
+  const wanted = p.defaultVolume ? mlLabel(parseMl(p.defaultVolume)) : null;
+  const defaultVolume =
+    (wanted && labels.includes(wanted) && wanted) ||
+    list.find((o) => o.popular)?.label ||
+    (labels.includes("50ml") ? "50ml" : labels[Math.floor((labels.length - 1) / 2)]);
+
+  const volumeOptions = list.map((o) => ({ label: o.label, price: o.price, popular: o.label === defaultVolume }));
+  const volumePricing = Object.fromEntries(volumeOptions.map((o) => [o.label, o.price]));
+  return { volumeOptions, volumePricing, defaultVolume };
+}
+
+function normalizeNoteTiers(p) {
+  const saved = Array.isArray(p.noteTiers) ? p.noteTiers : [];
+  const byId = Object.fromEntries(saved.filter((t) => t && t.id).map((t) => [String(t.id), t]));
+
+  // Core tiers always exist, in fixed order; older data stores them in p.notes
+  const core = CORE_NOTE_TIERS.map((def) => {
+    const t = byId[def.id] || {};
+    return {
+      id: def.id,
+      core: true,
+      label: def.label,
+      title: (t.title || def.title).trim(),
+      time: t.time ?? def.time,
+      notes: toList(t.notes ?? p.notes?.[def.id]),
+      active: t.active !== false,
+    };
+  });
+
+  const extras = saved
+    .filter((t) => t && t.id && !CORE_IDS.includes(String(t.id)))
+    .map((t) => ({
+      id: String(t.id),
+      core: false,
+      label: String(t.label || t.title || "Accord").trim(),
+      title: String(t.title || t.label || "Accord").trim(),
+      time: t.time || "",
+      notes: toList(t.notes),
+      active: t.active !== false,
+    }))
+    .filter((t) => t.label);
+
+  return [...core, ...extras];
+}
+
+export function normalizeProduct(p = {}) {
+  const images = toList(p.images).length ? toList(p.images) : p.image ? [p.image] : [FALLBACK_IMAGE];
+  const { volumeOptions, volumePricing, defaultVolume } = normalizeVolumes(p);
+  const noteTiers = normalizeNoteTiers(p);
+
+  // Legacy shape kept for older code paths; includes core notes only when active
+  const notes = Object.fromEntries(
+    noteTiers.filter((t) => t.core).map((t) => [t.id, t.active ? t.notes : []])
+  );
+  // Every ACTIVE note (core + extra) — used by storefront search
+  const allNotes = noteTiers.filter((t) => t.active).flatMap((t) => t.notes);
+
+  return {
+    ...p,
+    id: String(p.id || `flacon-${Date.now()}`),
+    name: p.name || "Untitled Flacon",
+    tagline: p.tagline || "",
+    description: p.description || "",
+    family: p.family || "",
+    category: p.category || "", // "" = Uncategorized
+    active: p.active !== false, // only active flacons appear on the storefront
+    concentration: p.concentration || "",
+    longevity: p.longevity || "",
+    sillage: p.sillage || "",
+    badge: p.badge || "",
+    images,
+    image: images[0],
+    noteTiers,
+    notes,
+    allNotes,
+    volumePricing,
+    volumeOptions,
+    defaultVolume,
+  };
+}
+
+export const UNCATEGORIZED_LABEL = "Uncategorized";
+
+/** Storefront-visible products only (admin can switch a flacon off without deleting it) */
+export const getActiveProducts = (list) => (Array.isArray(list) ? list : []).filter((p) => p && p.active !== false);
+
+/** Note tiers the storefront should show: active and with at least one note */
+export const getVisibleNoteTiers = (product) =>
+  (product?.noteTiers || []).filter((t) => t.active && t.notes.length > 0);
+
+/** The size the storefront should pre-select for a product */
+export const getDefaultVolumeOption = (product) => {
+  const opts = product?.volumeOptions || [];
+  return opts.find((o) => o.popular) || opts[1] || opts[0] || { label: "50ml", price: 199 };
+};
 
 const sanitizeForFirestore = (data) => {
   if (data === undefined) return null;
@@ -190,14 +476,9 @@ export function SiteContentProvider({ children }) {
         const updates = {};
         let hasAnyUpdate = false;
 
-        // Fetch each section from dedicated collections (fallback to site_content)
+        // Fetch each section from its own collection (e.g. /header/content)
         for (const sec of sections) {
-          // 1. Try separate collection (e.g. /header/content)
-          let docSnap = await getDoc(doc(db, sec, "content"));
-          if (!docSnap.exists()) {
-            // 2. Fallback to site_content/{sec}
-            docSnap = await getDoc(doc(db, "site_content", sec));
-          }
+          const docSnap = await getDoc(doc(db, sec, "content"));
 
           if (docSnap.exists()) {
             const data = docSnap.data();
@@ -284,7 +565,7 @@ export function SiteContentProvider({ children }) {
       console.error("Local storage error:", e);
     }
 
-    // Persist to Cloud Firestore: both dedicated collection and site_content
+    // Persist to Cloud Firestore (e.g. /hero/content)
     try {
       const dataToSave = sanitizeForFirestore(
         Array.isArray(updated[sectionKey])
@@ -293,7 +574,6 @@ export function SiteContentProvider({ children }) {
       );
 
       await setDoc(doc(db, sectionKey, "content"), dataToSave, { merge: true });
-      await setDoc(doc(db, "site_content", sectionKey), dataToSave, { merge: true });
     } catch (err) {
       console.warn(`Could not persist ${sectionKey} to Firestore:`, err);
     }
@@ -321,19 +601,11 @@ export function SiteContentProvider({ children }) {
     batch.set(doc(db, "footer", "content"), footer, { merge: true });
     batch.set(doc(db, "categories", "content"), { items: categories }, { merge: true });
 
-    // 2. Dual-save to site_content
-    batch.set(doc(db, "site_content", "header"), header, { merge: true });
-    batch.set(doc(db, "site_content", "hero"), hero, { merge: true });
-    batch.set(doc(db, "site_content", "about"), about, { merge: true });
-    batch.set(doc(db, "site_content", "contact"), contact, { merge: true });
-    batch.set(doc(db, "site_content", "footer"), footer, { merge: true });
-    batch.set(doc(db, "site_content", "categories"), { items: categories }, { merge: true });
-
-    // 3. Products collection (each flacon as document)
+    // 2. Products collection (each flacon as document)
     if (Array.isArray(prods)) {
       for (const prod of prods) {
         if (prod && prod.id) {
-          batch.set(doc(db, "products", String(prod.id)), sanitizeForFirestore(prod), { merge: true });
+          batch.set(doc(db, "products", String(prod.id)), sanitizeForFirestore(normalizeProduct(prod)), { merge: true });
         }
       }
     }
@@ -364,6 +636,30 @@ export function SiteContentProvider({ children }) {
     }
   };
 
+  /**
+   * Publish the full product catalogue to Firestore so every customer device
+   * sees admin changes. The storefront replaces its list with whatever is in
+   * the "products" collection, so the WHOLE list is written each time (never a
+   * single doc — that would make the storefront show only that one product).
+   */
+  const syncProductsToCloud = async (list, removedIds = []) => {
+    if (!auth?.currentUser) {
+      throw new Error("Admin session required to publish products.");
+    }
+    const batch = writeBatch(db);
+    list.forEach((prod) => {
+      const clean = normalizeProduct(prod);
+      batch.set(doc(db, "products", clean.id), sanitizeForFirestore({ ...clean, updatedAt: new Date().toISOString() }));
+    });
+    removedIds.filter(Boolean).forEach((id) => batch.delete(doc(db, "products", String(id))));
+    await batch.commit();
+  };
+
+  const normalizedProducts = useMemo(
+    () => (Array.isArray(productsList) ? productsList : PRODUCTS).map(normalizeProduct),
+    [productsList]
+  );
+
   const resetSectionToDefault = async (sectionKey) => {
     if (DEFAULT_SITE_CONTENT[sectionKey]) {
       await updateSection(sectionKey, DEFAULT_SITE_CONTENT[sectionKey]);
@@ -374,8 +670,9 @@ export function SiteContentProvider({ children }) {
     <SiteContentContext.Provider
       value={{
         content,
-        productsList,
+        productsList: normalizedProducts,
         setProductsList,
+        syncProductsToCloud,
         updateSection,
         saveAllToFirebase,
         resetSectionToDefault,
@@ -391,8 +688,9 @@ export function useSiteContent() {
   if (!ctx) {
     return {
       content: DEFAULT_SITE_CONTENT,
-      productsList: PRODUCTS,
+      productsList: PRODUCTS.map(normalizeProduct),
       setProductsList: () => {},
+      syncProductsToCloud: async () => {},
       updateSection: () => {},
       saveAllToFirebase: () => {},
       resetSectionToDefault: () => {},

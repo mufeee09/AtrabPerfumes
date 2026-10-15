@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, Clock, MessageSquare, Sparkles } from "lucide-react";
-import { useSiteContent } from "../context/SiteContentContext";
+import { Mail, Phone, MapPin, Clock, MessageSquare, Sparkles, ArrowUpRight } from "lucide-react";
+import { useSiteContent, getLocationMapUrl } from "../context/SiteContentContext";
 
 export default function Contact() {
   const { content } = useSiteContent();
@@ -173,16 +173,30 @@ export default function Contact() {
             </p>
 
             <div className="w-full space-y-3 sm:space-y-4 text-xs text-left">
-              {locationsList.map((loc, idx) => (
-                <div key={loc.id || idx} className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <p className="font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">
-                    {loc.name || `Boutique Atelier #${idx + 1}`}
-                  </p>
-                  <p className="text-white/70 leading-relaxed text-[11px]">
-                    {loc.address}
-                  </p>
-                </div>
-              ))}
+              {locationsList.map((loc, idx) => {
+                const mapUrl = getLocationMapUrl(loc);
+                const name = loc.name || `Boutique Atelier #${idx + 1}`;
+                return (
+                  <a
+                    key={loc.id || idx}
+                    href={mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${name} in Maps`}
+                    className="group/loc flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-amber-300/40 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-amber-300/80" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold text-amber-100 text-[11px] uppercase tracking-wider mb-1">{name}</span>
+                      <span className="block text-white/70 leading-relaxed text-[11px]">{loc.address}</span>
+                      <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-amber-300/90 group-hover/loc:text-amber-200">
+                        Open in Maps
+                        <ArrowUpRight className="w-3 h-3 transition-transform group-hover/loc:translate-x-0.5 group-hover/loc:-translate-y-0.5" />
+                      </span>
+                    </span>
+                  </a>
+                );
+              })}
             </div>
           </motion.div>
 

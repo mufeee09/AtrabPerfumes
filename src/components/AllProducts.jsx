@@ -5,11 +5,13 @@ import ProductCard from "./ProductCard";
 import Footer from "./Footer";
 import { PRODUCTS } from "../data/products";
 import { useCart } from "../context/CartContext";
-import { useSiteContent } from "../context/SiteContentContext";
+import { useSiteContent, getActiveProducts } from "../context/SiteContentContext";
 
 export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
   const { cartCount } = useCart();
-  const { content, productsList = PRODUCTS } = useSiteContent();
+  const { content, productsList: allProducts = PRODUCTS } = useSiteContent();
+  // Inactive flacons (switched off in the admin) are hidden from customers
+  const productsList = getActiveProducts(allProducts);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
 
@@ -38,7 +40,7 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.family.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.notes.top.concat(item.notes.heart, item.notes.base).some((n) => n.toLowerCase().includes(searchTerm.toLowerCase()));
+      (item.allNotes || []).some((n) => n.toLowerCase().includes(searchTerm.toLowerCase()));
 
     if (!matchesSearch) return false;
 

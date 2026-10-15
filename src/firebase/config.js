@@ -3,14 +3,14 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 // Atrab Aromatics Firebase Web App Configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyB6iYJlnonGXdC8Zbout1E5Lj_7kRxShb4",
-  authDomain: "atrabaromatics-c8fc6.firebaseapp.com",
-  projectId: "atrabaromatics-c8fc6",
-  storageBucket: "atrabaromatics-c8fc6.firebasestorage.app",
-  messagingSenderId: "583777006585",
-  appId: "1:583777006585:web:fd1050390b7863deb24328",
-  measurementId: "G-GGSHXSDHL6"
+export const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
 // Initialize Firebase App

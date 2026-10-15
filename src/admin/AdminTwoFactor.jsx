@@ -16,7 +16,7 @@ import { generateBase32Secret, generateTOTPUri, getQRCodeUrl, verifyTOTPCode } f
 import { auth, db } from "../firebase/config";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 
-export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
+export default function AdminTwoFactor({ user, onVerifySuccess, onCancel, logoUrl = "/logos/logo.png" }) {
   const activeUser = user || auth.currentUser;
   const adminEmail = activeUser?.email || auth.currentUser?.email || "";
   const adminUid = activeUser?.uid || auth.currentUser?.uid || "";
@@ -186,7 +186,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
   }
 
   return (
-    <div className="w-full max-w-md mx-auto px-4">
+    <div className="w-full max-w-md mx-auto px-0 sm:px-4">
       {/* Custom Confirmation Dialogue Box for Reconfigure 2FA */}
       {showResetConfirmModal && (
         <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
@@ -240,7 +240,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
         </div>
       )}
 
-      <div className="relative rounded-3xl p-8 sm:p-10 bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl overflow-hidden text-left">
+      <div className="relative rounded-3xl px-5 py-7 sm:p-10 bg-[#191a1e]/90 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl overflow-hidden text-left">
         {/* Ambient glow */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -345,7 +345,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
               <button
                 type="submit"
                 disabled={isVerifying || code.length !== 6}
-                className="w-full py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 cursor-pointer"
+                className="w-full py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 cursor-pointer"
               >
                 {isVerifying ? (
                   <span>Verifying Token...</span>
@@ -393,7 +393,7 @@ export default function AdminTwoFactor({ user, onVerifySuccess, onCancel }) {
             <button
               type="submit"
               disabled={isVerifying || code.length !== 6}
-              className="w-full py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-white text-black hover:bg-amber-100 font-semibold text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-40 cursor-pointer"
             >
               {isVerifying ? (
                 <span>Verifying Token...</span>

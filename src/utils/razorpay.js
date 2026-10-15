@@ -6,7 +6,7 @@ export const triggerRazorpayCheckout = ({
   description = "Atrab Aromatics Haute Parfumerie Purchase",
   onSuccess = () => {},
 }) => {
-  const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_XAnh6Ke2yX4ELs";
+  const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
 
   if (typeof window === "undefined" || !window.Razorpay) {
     alert("Razorpay payment gateway is loading or unavailable. Please check your internet connection.");

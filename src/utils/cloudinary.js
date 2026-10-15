@@ -2,9 +2,9 @@
 // Pre-configured with user credentials
 
 export const DEFAULT_CLOUDINARY_CONFIG = {
-  cloudName: "za3g9rhe",
-  uploadPreset: "Atrab_Aromatics",
-  folder: "atrab_aromatics/products",
+  cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "",
+  uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "",
+  folder: import.meta.env.VITE_CLOUDINARY_FOLDER || "atrab_aromatics/products",
 };
 
 /**

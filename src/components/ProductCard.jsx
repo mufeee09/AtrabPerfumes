@@ -3,22 +3,27 @@ import { motion, useInView } from "framer-motion";
 import { ShoppingBag, ChevronLeft, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useCart } from "../context/CartContext";
+import { getDefaultVolumeOption } from "../context/SiteContentContext";
 
 export default function ProductCard({ product, onSelectProduct }) {
   const { addToCart } = useCart();
-  const defaultVolume = product.volumeOptions[1] || product.volumeOptions[0];
+  // Size chosen as "Default Size on Storefront" in the admin (falls back to 50ml)
+  const defaultVolume = getDefaultVolumeOption(product);
+  const images = Array.isArray(product.images) && product.images.length > 0
+    ? product.images
+    : (product.image ? [product.image] : ["/images/641460.webp"]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const cardRef = useRef(null);
 
   const nextImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev + 1) % product.images.length);
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
   };
 
   const prevImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length);
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
   const handleAddToCartClick = (e) => {
@@ -66,7 +71,7 @@ export default function ProductCard({ product, onSelectProduct }) {
 
         {/* Product Image */}
         <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-105">
-          {product.images.map((src, idx) => {
+          {images.map((src, idx) => {
             const isActive = idx === currentImageIndex;
             return (
               <img
@@ -85,7 +90,7 @@ export default function ProductCard({ product, onSelectProduct }) {
         </div>
 
         {/* Carousel Navigation Arrows */}
-        {product.images.length > 1 && (
+        {images.length > 1 && (
           <>
             <button
               onClick={prevImage}
@@ -105,9 +110,9 @@ export default function ProductCard({ product, onSelectProduct }) {
         )}
 
         {/* Dot Indicators */}
-        {product.images.length > 1 && (
+        {images.length > 1 && (
           <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
-            {product.images.map((_, idx) => (
+            {images.map((_, idx) => (
               <button
                 key={idx}
                 onClick={(e) => {

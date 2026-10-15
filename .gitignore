@@ -1,3 +1,31 @@
+# Environment & Secret files (CRITICAL: Never commit to Git)
+.env
+.env.*
+*.env
+*.env.*
+*.local
+!.env.example
+
+
+# Firebase & Cloud Secrets
+*serviceAccount*.json
+*.pem
+*.key
+*.cert
+service-account*.json
+firebase-debug.log*
+firestore-debug.log*
+
+# Dependencies
+node_modules
+password-api/node_modules
+functions/node_modules
+
+# Production Build Outputs
+dist
+dist-ssr
+build
+
 # Logs
 logs
 *.log
@@ -7,12 +35,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# Editor directories and OS files
 .vscode/*
 !.vscode/extensions.json
 .idea

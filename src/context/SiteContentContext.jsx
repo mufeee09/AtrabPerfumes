@@ -3,10 +3,11 @@ import { db } from "../firebase/config";
 import { doc, getDoc, setDoc, collection, getDocs, writeBatch } from "firebase/firestore";
 import { auth } from "../firebase/config";
 import { PRODUCTS } from "../data/products";
+import { CLOUDINARY_DEFAULT_LOGO, CLOUDINARY_FALLBACK_PRODUCT_IMAGE } from "../utils/cloudinary";
 
 export const DEFAULT_SITE_CONTENT = {
   header: {
-    logo: "/logos/logo.png",
+    logo: CLOUDINARY_DEFAULT_LOGO,
     brandName: "ATRAB AROMATICS",
     brandSubtitle: "HAUTE PARFUMERIE",
     links: [
@@ -118,7 +119,7 @@ export const DEFAULT_SITE_CONTENT = {
     hours: "Mon – Sat: 10:00 AM – 7:00 PM IST",
   },
   footer: {
-    logo: "/logos/logo.png",
+    logo: CLOUDINARY_DEFAULT_LOGO,
     brandName: "ATRAB AROMATICS",
     motto: "Where Luxury Meets Legacy",
     directPhone: "+91 63607 51727",
@@ -289,7 +290,51 @@ export function getLocationMapUrl(loc) {
 export const VOLUME_LABELS = ["30ml", "50ml", "100ml"]; // starter sizes for a NEW flacon
 export const MAX_VOLUMES = 6;
 const FALLBACK_PRICES = { "30ml": 129, "50ml": 199, "100ml": 349 };
-const FALLBACK_IMAGE = "/images/641460.webp";
+export const FALLBACK_IMAGE = CLOUDINARY_FALLBACK_PRODUCT_IMAGE;
+
+/** Migrates legacy hardcoded logo paths to Cloudinary uploaded URLs */
+export function migrateLegacyMedia(data) {
+  if (!data || typeof data !== "object") return data;
+  const migrated = { ...data };
+  if (migrated.header) {
+    migrated.header = {
+      ...migrated.header,
+      logo: (!migrated.header.logo || migrated.header.logo === "/logos/logo.png")
+        ? CLOUDINARY_DEFAULT_LOGO
+        : migrated.header.logo,
+    };
+  }
+  if (migrated.footer) {
+    migrated.footer = {
+      ...migrated.footer,
+      logo: (!migrated.footer.logo || migrated.footer.logo === "/logos/logo.png")
+        ? CLOUDINARY_DEFAULT_LOGO
+        : migrated.footer.logo,
+    };
+  }
+  return migrated;
+}
+
+/** Migrates legacy hardcoded product image paths to Cloudinary URLs */
+export function migrateProductMedia(prod) {
+  if (!prod || typeof prod !== "object") return prod;
+  const rawList = Array.isArray(prod.images) && prod.images.length > 0
+    ? prod.images
+    : prod.image
+    ? [prod.image]
+    : [];
+  const images = rawList.map((img) =>
+    typeof img === "string" && (img.startsWith("/images/") || img.startsWith("/logos/"))
+      ? CLOUDINARY_FALLBACK_PRODUCT_IMAGE
+      : img
+  );
+  const finalImages = images.length > 0 ? images : [CLOUDINARY_FALLBACK_PRODUCT_IMAGE];
+  return {
+    ...prod,
+    images: finalImages,
+    image: finalImages[0],
+  };
+}
 
 /** "30ml" / "30 ML" / 30 → 30 (NaN when not a positive number) */
 export const parseMl = (label) => {
@@ -388,7 +433,12 @@ function normalizeNoteTiers(p) {
 }
 
 export function normalizeProduct(p = {}) {
-  const images = toList(p.images).length ? toList(p.images) : p.image ? [p.image] : [FALLBACK_IMAGE];
+  const rawImages = toList(p.images).length ? toList(p.images) : p.image ? [p.image] : [FALLBACK_IMAGE];
+  const images = rawImages.map((img) =>
+    typeof img === "string" && (img.startsWith("/images/") || img.startsWith("/logos/"))
+      ? CLOUDINARY_FALLBACK_PRODUCT_IMAGE
+      : img
+  );
   const { volumeOptions, volumePricing, defaultVolume } = normalizeVolumes(p);
   const noteTiers = normalizeNoteTiers(p);
 
@@ -413,7 +463,7 @@ export function normalizeProduct(p = {}) {
     sillage: p.sillage || "",
     badge: p.badge || "",
     images,
-    image: images[0],
+    image: images[0] || CLOUDINARY_FALLBACK_PRODUCT_IMAGE,
     noteTiers,
     notes,
     allNotes,
@@ -450,7 +500,7 @@ export function SiteContentProvider({ children }) {
     try {
       const saved = localStorage.getItem("atrab_site_content");
       if (saved) {
-        return { ...DEFAULT_SITE_CONTENT, ...JSON.parse(saved) };
+        return migrateLegacyMedia({ ...DEFAULT_SITE_CONTENT, ...JSON.parse(saved) });
       }
     } catch (e) {
       console.warn("Could not load site content from local storage:", e);
@@ -461,7 +511,7 @@ export function SiteContentProvider({ children }) {
   const [productsList, setProductsList] = useState(() => {
     try {
       const saved = localStorage.getItem("atrab_custom_products");
-      return saved ? JSON.parse(saved) : PRODUCTS;
+      return saved ? JSON.parse(saved).map(migrateProductMedia) : PRODUCTS;
     } catch {
       return PRODUCTS;
     }
@@ -489,7 +539,7 @@ export function SiteContentProvider({ children }) {
 
         if (isMounted && hasAnyUpdate) {
           setContent((prev) => {
-            const merged = { ...prev, ...updates };
+            const merged = migrateLegacyMedia({ ...prev, ...updates });
             try {
               localStorage.setItem("atrab_site_content", JSON.stringify(merged));
             } catch (e) {
@@ -502,10 +552,12 @@ export function SiteContentProvider({ children }) {
         // Fetch products collection from Firestore
         const productsSnap = await getDocs(collection(db, "products"));
         if (!productsSnap.empty && isMounted) {
-          const remoteProds = productsSnap.docs.map((d) => ({
-            id: d.id,
-            ...d.data(),
-          }));
+          const remoteProds = productsSnap.docs.map((d) =>
+            migrateProductMedia({
+              id: d.id,
+              ...d.data(),
+            })
+          );
           if (remoteProds.length > 0) {
             setProductsList(remoteProds);
             try {
@@ -524,13 +576,13 @@ export function SiteContentProvider({ children }) {
 
     const handleContentSync = (e) => {
       if (e.detail) {
-        setContent((prev) => ({ ...prev, ...e.detail }));
+        setContent((prev) => migrateLegacyMedia({ ...prev, ...e.detail }));
       }
     };
 
     const handleProductsSync = (e) => {
       if (e.detail) {
-        setProductsList(e.detail);
+        setProductsList(Array.isArray(e.detail) ? e.detail.map(migrateProductMedia) : e.detail);
       }
     };
 

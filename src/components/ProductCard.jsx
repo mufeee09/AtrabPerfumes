@@ -1,29 +1,110 @@
-import React, { useState, useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import React, { useState, useRef, useEffect } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ShoppingBag, ChevronLeft, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useCart } from "../context/CartContext";
 import { getDefaultVolumeOption } from "../context/SiteContentContext";
+import { CLOUDINARY_FALLBACK_PRODUCT_IMAGE } from "../utils/cloudinary";
+
+// Slideshow timing
+const SLIDE_INTERVAL = 4000; // ms each photo stays on screen
+const FADE_DURATION = 0.9; // s cross-fade between photos
+const EASE = [0.22, 1, 0.36, 1];
+
+// Small per-product offset so cards in a row don't all change at the same instant
+const staggerFor = (id) => {
+  const str = String(id ?? "");
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return h % 1600;
+};
 
 export default function ProductCard({ product, onSelectProduct }) {
   const { addToCart } = useCart();
   // Size chosen as "Default Size on Storefront" in the admin (falls back to 50ml)
   const defaultVolume = getDefaultVolumeOption(product);
-  const images = Array.isArray(product.images) && product.images.length > 0
+  const rawImages = Array.isArray(product.images) && product.images.length > 0
     ? product.images
-    : (product.image ? [product.image] : ["/images/641460.webp"]);
+    : (product.image ? [product.image] : [CLOUDINARY_FALLBACK_PRODUCT_IMAGE]);
+  const images = rawImages.map((img) =>
+    typeof img === "string" && (img.startsWith("/images/") || img.startsWith("/logos/"))
+      ? CLOUDINARY_FALLBACK_PRODUCT_IMAGE
+      : img
+  );
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
+  const [cycle, setCycle] = useState(0); // bumps on every slide change → restarts timer + progress bar
   const cardRef = useRef(null);
+  const swipeRef = useRef(null);
+  const swipedRef = useRef(false);
+  const reduceMotion = useReducedMotion();
+  const inView = useInView(cardRef, { amount: 0.4 });
+
+  const hasMany = images.length > 1;
+  // Autoplay while the card is on screen and the tab is visible; pause while the mouse is over it (desktop)
+  const playing = hasMany && inView && pageVisible && !isHovered;
+
+  const goTo = (idx) => {
+    setCurrentImageIndex(((idx % images.length) + images.length) % images.length);
+    setCycle((c) => c + 1);
+  };
+
+  // Keep index valid if the admin removes photos
+  useEffect(() => {
+    if (currentImageIndex >= images.length) setCurrentImageIndex(0);
+  }, [images.length, currentImageIndex]);
+
+  useEffect(() => {
+    const onVis = () => setPageVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  // One timer per slide: a manual change restarts the countdown
+  useEffect(() => {
+    if (!playing) return;
+    const delay = SLIDE_INTERVAL + (cycle === 0 ? staggerFor(product.id) : 0);
+    const t = setTimeout(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % images.length);
+      setCycle((c) => c + 1);
+    }, delay);
+    return () => clearTimeout(t);
+  }, [playing, cycle, images.length, product.id]);
+
+  // Warm the next photo so the cross-fade never shows a blank frame
+  useEffect(() => {
+    if (!hasMany) return;
+    const img = new Image();
+    img.src = images[(currentImageIndex + 1) % images.length];
+  }, [currentImageIndex, hasMany]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+    goTo(currentImageIndex + 1);
   };
 
   const prevImage = (e) => {
     e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+    goTo(currentImageIndex - 1);
+  };
+
+  // Touch swipe on the photo (phones have no arrows)
+  const onSwipeStart = (e) => {
+    if (!hasMany || e.pointerType === "mouse") return;
+    swipeRef.current = { x: e.clientX, y: e.clientY };
+    swipedRef.current = false;
+  };
+  const onSwipeEnd = (e) => {
+    const s = swipeRef.current;
+    swipeRef.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      swipedRef.current = true;
+      goTo(currentImageIndex + (dx < 0 ? 1 : -1));
+    }
   };
 
   const handleAddToCartClick = (e) => {
@@ -38,6 +119,10 @@ export default function ProductCard({ product, onSelectProduct }) {
   };
 
   const handleCardClick = () => {
+    if (swipedRef.current) {
+      swipedRef.current = false; // a swipe is not a tap
+      return;
+    }
     if (onSelectProduct) {
       onSelectProduct(product);
     }
@@ -65,7 +150,12 @@ export default function ProductCard({ product, onSelectProduct }) {
       )}
 
       {/* Image Showcase Container */}
-      <div className="relative w-full aspect-[4/5] xl:aspect-square bg-black/40 overflow-hidden">
+      <div
+        className="relative w-full aspect-[4/5] xl:aspect-square bg-black/40 overflow-hidden touch-pan-y"
+        onPointerDown={onSwipeStart}
+        onPointerUp={onSwipeEnd}
+        onPointerCancel={() => (swipeRef.current = null)}
+      >
         {/* Bottom subtle gradient fade */}
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent z-10 pointer-events-none" />
 
@@ -74,14 +164,30 @@ export default function ProductCard({ product, onSelectProduct }) {
           {images.map((src, idx) => {
             const isActive = idx === currentImageIndex;
             return (
-              <img
+              <motion.img
                 key={src + idx}
                 src={src}
                 alt={isActive ? `${product.name} - Flacon view` : ""}
                 aria-hidden={!isActive}
-                className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-[opacity,transform] duration-700 ease-out ${
-                  isActive ? "opacity-100 scale-100" : "opacity-0 scale-[1.04]"
-                }`}
+                draggable={false}
+                onError={(e) => {
+                  e.currentTarget.src = CLOUDINARY_FALLBACK_PRODUCT_IMAGE;
+                }}
+                initial={false}
+                // Cross-fade + slow "Ken Burns" settle: the incoming photo eases from a gentle zoom to rest
+                animate={
+                  isActive
+                    ? { opacity: 1, scale: 1, zIndex: 2 }
+                    : { opacity: 0, scale: reduceMotion ? 1 : 1.08, zIndex: 1 }
+                }
+                transition={{
+                  opacity: { duration: reduceMotion ? 0.3 : FADE_DURATION, ease: "easeInOut" },
+                  scale: isActive
+                    ? { duration: reduceMotion ? 0 : SLIDE_INTERVAL / 1000 + FADE_DURATION, ease: EASE }
+                    : { duration: 0, delay: FADE_DURATION }, // reset zoom only after it has faded out
+                  zIndex: { duration: 0 },
+                }}
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none will-change-[opacity,transform]"
                 loading={idx === 0 ? "eager" : "lazy"}
                 decoding="async"
               />
@@ -112,21 +218,33 @@ export default function ProductCard({ product, onSelectProduct }) {
         {/* Dot Indicators */}
         {images.length > 1 && (
           <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
-            {images.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCurrentImageIndex(idx);
-                }}
-                className={`transition-all duration-300 rounded-full h-1 sm:h-1.5 cursor-pointer ${
-                  currentImageIndex === idx
-                    ? "w-4 sm:w-5 bg-amber-300 shadow-[0_0_8px_#fde68a]"
-                    : "w-1.5 bg-white/40 hover:bg-white/70"
-                }`}
-                aria-label={`Show photo ${idx + 1}`}
-              />
-            ))}
+            {images.map((_, idx) => {
+              const isActive = currentImageIndex === idx;
+              return (
+                <button
+                  key={idx}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goTo(idx);
+                  }}
+                  className={`relative overflow-hidden transition-all duration-300 rounded-full h-1 sm:h-1.5 cursor-pointer ${
+                    isActive ? "w-5 sm:w-6 bg-white/30" : "w-1.5 bg-white/40 hover:bg-white/70"
+                  }`}
+                  aria-label={`Show photo ${idx + 1}`}
+                  aria-current={isActive ? "true" : undefined}
+                >
+                  {isActive && (
+                    <motion.span
+                      key={`${cycle}-${playing}`}
+                      className="absolute inset-y-0 left-0 rounded-full bg-amber-300 shadow-[0_0_8px_#fde68a]"
+                      initial={{ width: playing && !reduceMotion ? "0%" : "100%" }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: playing && !reduceMotion ? SLIDE_INTERVAL / 1000 : 0, ease: "linear" }}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

@@ -14,6 +14,7 @@ import Cart from "./components/Cart";
 import { CartProvider, useCart } from "./context/CartContext";
 import { SiteContentProvider, useSiteContent } from "./context/SiteContentContext";
 import { triggerRazorpayCheckout } from "./utils/razorpay";
+import { CLOUDINARY_DEFAULT_LOGO, CLOUDINARY_ASSETS } from "./utils/cloudinary";
 import { Sparkles, CheckCircle2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -41,7 +42,11 @@ function AppContent() {
   // Navigation state: "home" | "all-products" | "product-details" | "cart"
   const [currentView, setCurrentView] = useState("home");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const { productsList } = useSiteContent();
+  const { content, productsList } = useSiteContent();
+  const customerHeaderLogo =
+    (content?.header?.logo && content?.header?.logo !== "/logos/logo.png")
+      ? content.header.logo
+      : CLOUDINARY_DEFAULT_LOGO;
   // Always render the LIVE version of the selected flacon (history.state holds a
   // snapshot that may be stale after admin edits)
   const liveSelectedProduct = selectedProduct
@@ -100,13 +105,14 @@ function AppContent() {
 
   useEffect(() => {
     const criticalImages = [
-      "/images/1000211810-removebg-preview.png",
-      "/images/pexels-valeriya-2.webp",
-      "/images/pexels-valeriya-3.webp",
-      "/images/pexels-valeriya-965993.webp",
-      "/images/pexels-xanainai-4.webp",
-      "/images/pexels-karola-g-5.jpg",
-      "/logos/logo.png",
+      CLOUDINARY_DEFAULT_LOGO,
+      CLOUDINARY_ASSETS.products["1000211810-removebg-preview"],
+      CLOUDINARY_ASSETS.products["641460"],
+      CLOUDINARY_ASSETS.products["pexels-valeriya-2"],
+      CLOUDINARY_ASSETS.products["pexels-valeriya-3"],
+      CLOUDINARY_ASSETS.products["pexels-valeriya-965993"],
+      CLOUDINARY_ASSETS.products["pexels-xanainai-4"],
+      CLOUDINARY_ASSETS.products["pexels-karola-g-5"],
     ];
 
     let loadedCount = 0;
@@ -227,6 +233,7 @@ function AppContent() {
       items,
       totalAmount,
       description,
+      image: customerHeaderLogo,
       onSuccess: () => {
         clearCart();
         handleBackToCollection();

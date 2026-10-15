@@ -2,6 +2,7 @@ import React from "react";
 import { Sparkles, ArrowUp } from "lucide-react";
 import { useSiteContent, getLocationMapUrl, normalizeSocialLinks, getSocialHref } from "../context/SiteContentContext";
 import SocialIcon from "./SocialIcon";
+import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
 export default function Footer({ fromColor = "#121214" }) {
   const currentYear = new Date().getFullYear();
@@ -51,11 +52,11 @@ export default function Footer({ fromColor = "#121214" }) {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 pb-8 sm:pb-12 border-b border-white/5">
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
             <img
-              src={f.logo || "/logos/logo.png"}
+              src={(f.logo && f.logo !== "/logos/logo.png") ? f.logo : CLOUDINARY_DEFAULT_LOGO}
               alt="Atrab Aromatics Insignia"
               className="h-14 sm:h-16 w-auto object-contain drop-shadow-[0_0_15px_rgba(212,175,55,0.3)] mx-auto sm:mx-0"
               onError={(e) => {
-                e.target.src = "/logos/logo.png";
+                e.target.src = CLOUDINARY_DEFAULT_LOGO;
               }}
             />
             <div>

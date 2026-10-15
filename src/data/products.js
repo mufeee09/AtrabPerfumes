@@ -1,3 +1,7 @@
+import { CLOUDINARY_ASSETS } from "../utils/cloudinary";
+
+const { products } = CLOUDINARY_ASSETS;
+
 export const PRODUCTS = [
   {
     id: "midnight-rose",
@@ -9,21 +13,21 @@ export const PRODUCTS = [
     longevity: "12+ Hours (Beast Mode)",
     sillage: "Heavy & Intoxicating",
     images: [
-      "/images/641460.webp",
-      "/images/pexels-valeriya-965993-transformed.webp",
-      "/images/pexels-valeriya-2-transformed.webp"
+      products["641460"],
+      products["pexels-valeriya-965993"],
+      products["pexels-valeriya-2"],
     ],
     notes: {
       top: ["Turkish Damask Rose", "Crushed Saffron", "Italian Bergamot"],
       heart: ["Dark Rose Absolute", "Smoked Incense", "Raw Cacao"],
-      base: ["Bourbon Vanilla", "Golden Amberwood", "Earthy Patchouli"]
+      base: ["Bourbon Vanilla", "Golden Amberwood", "Earthy Patchouli"],
     },
     volumeOptions: [
       { label: "30ml", price: 129, popular: false },
       { label: "50ml", price: 199, popular: true },
-      { label: "100ml", price: 349, popular: false }
+      { label: "100ml", price: 349, popular: false },
     ],
-    badge: "Bestseller"
+    badge: "Bestseller",
   },
   {
     id: "ocean-breeze",
@@ -35,21 +39,21 @@ export const PRODUCTS = [
     longevity: "9+ Hours",
     sillage: "Radiating & Crisp",
     images: [
-      "/images/OIP.webp",
-      "/images/pexels-valeriya-2-transformed.webp",
-      "/images/641460.webp"
+      products["OIP"],
+      products["pexels-valeriya-2"],
+      products["641460"],
     ],
     notes: {
       top: ["Sicilian Lemon", "Sea Salt Mist", "Crisp Marine Accord"],
       heart: ["Wild Rosemary", "Aquatic Jasmine", "Orange Blossom"],
-      base: ["White Cedarwood", "Grey Ambergris", "Mineral Musk"]
+      base: ["White Cedarwood", "Grey Ambergris", "Mineral Musk"],
     },
     volumeOptions: [
       { label: "30ml", price: 89, popular: false },
       { label: "50ml", price: 149, popular: true },
-      { label: "100ml", price: 269, popular: false }
+      { label: "100ml", price: 269, popular: false },
     ],
-    badge: "Summer Signature"
+    badge: "Summer Signature",
   },
   {
     id: "amber-noir",
@@ -61,21 +65,21 @@ export const PRODUCTS = [
     longevity: "14+ Hours",
     sillage: "Enveloping & Regal",
     images: [
-      "/images/pexels-valeriya-965993-transformed.webp",
-      "/images/pexels-karola-g-5-transformed.webp",
-      "/images/pexels-xanainai-4-transformed.webp"
+      products["pexels-valeriya-965993"],
+      products["pexels-karola-g-5"],
+      products["pexels-xanainai-4"],
     ],
     notes: {
       top: ["Spiced Cardamom", "Ceylon Cinnamon", "Davana Essence"],
       heart: ["Warm Baltic Amber", "Guaiac Wood", "Honeyed Myrrh"],
-      base: ["Royal Sandalwood", "Cashmeran Suede", "Roasted Tonka Bean"]
+      base: ["Royal Sandalwood", "Cashmeran Suede", "Roasted Tonka Bean"],
     },
     volumeOptions: [
       { label: "30ml", price: 119, popular: false },
       { label: "50ml", price: 179, popular: true },
-      { label: "100ml", price: 319, popular: false }
+      { label: "100ml", price: 319, popular: false },
     ],
-    badge: "Connoisseur's Choice"
+    badge: "Connoisseur's Choice",
   },
   {
     id: "santal-imperial",
@@ -87,21 +91,21 @@ export const PRODUCTS = [
     longevity: "11+ Hours",
     sillage: "Sophisticated & Velvet",
     images: [
-      "/images/pexels-xanainai-4-transformed.webp",
-      "/images/pexels-valeriya-3-transformed.webp",
-      "/images/641460.webp"
+      products["pexels-xanainai-4"],
+      products["pexels-valeriya-3"],
+      products["641460"],
     ],
     notes: {
       top: ["Green Cardamom", "Violet Leaf", "Egyptian Papyrus"],
       heart: ["Florentine Iris", "Atlas Cedarwood", "Smooth Leather"],
-      base: ["Mysore Sandalwood", "Warm Iso E Super", "White Amber"]
+      base: ["Mysore Sandalwood", "Warm Iso E Super", "White Amber"],
     },
     volumeOptions: [
       { label: "30ml", price: 139, popular: false },
       { label: "50ml", price: 219, popular: true },
-      { label: "100ml", price: 389, popular: false }
+      { label: "100ml", price: 389, popular: false },
     ],
-    badge: "Exclusive Release"
+    badge: "Exclusive Release",
   },
   {
     id: "dehn-al-oudh-royal",
@@ -113,21 +117,21 @@ export const PRODUCTS = [
     longevity: "16+ Hours",
     sillage: "Imperial & Magnetic",
     images: [
-      "/images/pexels-karola-g-5-transformed.webp",
-      "/images/pexels-valeriya-965993-transformed.webp",
-      "/images/641460.webp"
+      products["pexels-karola-g-5"],
+      products["pexels-valeriya-965993"],
+      products["641460"],
     ],
     notes: {
       top: ["Aged Assam Agarwood", "Smoked Saffron", "Nutmeg"],
       heart: ["Cambodian Oud Heart", "Smoked Leather", "Labdanum"],
-      base: ["Royal Ambergris", "Black Musk", "Oakmoss Absolute"]
+      base: ["Royal Ambergris", "Black Musk", "Oakmoss Absolute"],
     },
     volumeOptions: [
       { label: "30ml", price: 189, popular: false },
       { label: "50ml", price: 289, popular: true },
-      { label: "100ml", price: 499, popular: false }
+      { label: "100ml", price: 499, popular: false },
     ],
-    badge: "Master Reserve"
+    badge: "Master Reserve",
   },
   {
     id: "velvet-iris",
@@ -139,21 +143,21 @@ export const PRODUCTS = [
     longevity: "10+ Hours",
     sillage: "Silken & Alluring",
     images: [
-      "/images/pexels-valeriya-3-transformed.webp",
-      "/images/pexels-valeriya-2-transformed.webp",
-      "/images/1000211810-removebg-preview.webp"
+      products["pexels-valeriya-3"],
+      products["pexels-valeriya-2"],
+      products["1000211810-removebg-preview"],
     ],
     notes: {
       top: ["Italian Neroli", "White Peach", "Pink Pepper"],
       heart: ["Florentine Orris Butter", "Grasse Rose", "Heliotrope"],
-      base: ["Madagascar Vanilla", "White Musk", "Cedarwood"]
+      base: ["Madagascar Vanilla", "White Musk", "Cedarwood"],
     },
     volumeOptions: [
       { label: "30ml", price: 109, popular: false },
       { label: "50ml", price: 169, popular: true },
-      { label: "100ml", price: 299, popular: false }
+      { label: "100ml", price: 299, popular: false },
     ],
-    badge: "Haute Creation"
+    badge: "Haute Creation",
   },
   {
     id: "golden-saffron",
@@ -165,31 +169,31 @@ export const PRODUCTS = [
     longevity: "13+ Hours",
     sillage: "Warm & Enveloping",
     images: [
-      "/images/OIP.webp",
-      "/images/pexels-xanainai-4-transformed.webp",
-      "/images/pexels-karola-g-5-transformed.webp"
+      products["OIP"],
+      products["pexels-xanainai-4"],
+      products["pexels-karola-g-5"],
     ],
     notes: {
       top: ["Kashmiri Saffron", "Blood Orange", "Cardamom Seed"],
       heart: ["Smoked Birch", "Taif Rose", "Roasted Coffee Blossom"],
-      base: ["Golden Benzoin", "Patchouli Coeur", "Warm Amber"]
+      base: ["Golden Benzoin", "Patchouli Coeur", "Warm Amber"],
     },
     volumeOptions: [
       { label: "30ml", price: 129, popular: false },
       { label: "50ml", price: 199, popular: true },
-      { label: "100ml", price: 349, popular: false }
+      { label: "100ml", price: 349, popular: false },
     ],
-    badge: "Artisanal Choice"
-  }
+    badge: "Artisanal Choice",
+  },
 ];
 
 export const GALLERY_CAROUSEL_IMAGES = [
-  { id: 1, url: "/images/1000211810-removebg-preview.webp", title: "Atrab Emblem Flacon" },
-  { id: 2, url: "/images/641460.webp", title: "Noir Reserve Flacon" },
-  { id: 3, url: "/images/OIP.webp", title: "Gold Radiance Flacon" },
-  { id: 4, url: "/images/pexels-karola-g-5-transformed.webp", title: "Botanical Essence Still" },
-  { id: 5, url: "/images/pexels-valeriya-2-transformed.webp", title: "Pure Marine Reflection" },
-  { id: 6, url: "/images/pexels-valeriya-3-transformed.webp", title: "Flora & Amber Still" },
-  { id: 7, url: "/images/pexels-valeriya-965993-transformed.webp", title: "Midnight Rose Composition" },
-  { id: 8, url: "/images/pexels-xanainai-4-transformed.webp", title: "Artisanal Shadow Play" },
+  { id: 1, url: products["1000211810-removebg-preview"], title: "Atrab Emblem Flacon" },
+  { id: 2, url: products["641460"], title: "Noir Reserve Flacon" },
+  { id: 3, url: products["OIP"], title: "Gold Radiance Flacon" },
+  { id: 4, url: products["pexels-karola-g-5"], title: "Botanical Essence Still" },
+  { id: 5, url: products["pexels-valeriya-2"], title: "Pure Marine Reflection" },
+  { id: 6, url: products["pexels-valeriya-3"], title: "Flora & Amber Still" },
+  { id: 7, url: products["pexels-valeriya-965993"], title: "Midnight Rose Composition" },
+  { id: 8, url: products["pexels-xanainai-4"], title: "Artisanal Shadow Play" },
 ];

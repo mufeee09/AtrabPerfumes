@@ -3,13 +3,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useSiteContent } from "../context/SiteContentContext";
+import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
 export default function Navbar({ onOpenCart }) {
   const { cartCount } = useCart();
   const { content } = useSiteContent();
   const headerContent = content?.header || {};
 
-  const logo = headerContent.logo || "/logos/logo.png";
+  const logo = (headerContent.logo && headerContent.logo !== "/logos/logo.png")
+    ? headerContent.logo
+    : CLOUDINARY_DEFAULT_LOGO;
   const brandName = headerContent.brandName || "Atrab Aromatics";
   const brandSubtitle = headerContent.brandSubtitle || "Haute Parfumerie";
   const conciergeBtn = headerContent.conciergeButton || {
@@ -77,6 +80,9 @@ export default function Navbar({ onOpenCart }) {
               <img
                 src={logo}
                 alt={`${brandName} Insignia`}
+                onError={(e) => {
+                  e.currentTarget.src = CLOUDINARY_DEFAULT_LOGO;
+                }}
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
               />
             </div>

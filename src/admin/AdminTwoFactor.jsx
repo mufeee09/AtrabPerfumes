@@ -15,8 +15,21 @@ import {
 import { generateBase32Secret, generateTOTPUri, getQRCodeUrl, verifyTOTPCode } from "../utils/totp";
 import { auth, db } from "../firebase/config";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
+import { getStoredPanelLogo, getPanelLogo } from "./adminAccess";
 
-export default function AdminTwoFactor({ user, onVerifySuccess, onCancel, logoUrl = "/logos/logo.png" }) {
+export default function AdminTwoFactor({ user, onVerifySuccess, onCancel, logoUrl = "" }) {
+  const [panelLogo, setPanelLogo] = useState(() => (logoUrl && logoUrl !== "/logos/logo.png") ? logoUrl : getStoredPanelLogo());
+
+  useEffect(() => {
+    if (logoUrl && logoUrl !== "/logos/logo.png") {
+      setPanelLogo(logoUrl);
+    } else {
+      getPanelLogo().then((logo) => {
+        if (logo) setPanelLogo(logo);
+      });
+    }
+  }, [logoUrl]);
+
   const activeUser = user || auth.currentUser;
   const adminEmail = activeUser?.email || auth.currentUser?.email || "";
   const adminUid = activeUser?.uid || auth.currentUser?.uid || "";

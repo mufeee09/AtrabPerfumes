@@ -7,6 +7,28 @@ export const DEFAULT_CLOUDINARY_CONFIG = {
   folder: import.meta.env.VITE_CLOUDINARY_FOLDER || "atrab_aromatics/products",
 };
 
+// Core Cloudinary Hosted Assets - single source of truth for all logos and product images
+export const CLOUDINARY_DEFAULT_LOGO =
+  "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075767/atrab_aromatics/logos/vg9qwp4fium9vig4vowe.jpg";
+
+export const CLOUDINARY_FALLBACK_PRODUCT_IMAGE =
+  "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075772/atrab_aromatics/products/uwbvgppmucviky8q93bx.webp";
+
+export const CLOUDINARY_ASSETS = {
+  logo: CLOUDINARY_DEFAULT_LOGO,
+  fallbackProduct: CLOUDINARY_FALLBACK_PRODUCT_IMAGE,
+  products: {
+    "641460": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075772/atrab_aromatics/products/uwbvgppmucviky8q93bx.webp",
+    "pexels-valeriya-965993": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075777/atrab_aromatics/products/k0zvn0a2r4ulppi8mhto.webp",
+    "pexels-valeriya-2": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075780/atrab_aromatics/products/acoxokv8c444sylfckbz.webp",
+    "OIP": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075781/atrab_aromatics/products/l1p2cxyglsd6ngospqjs.webp",
+    "pexels-karola-g-5": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075785/atrab_aromatics/products/hfrxlqra3dyhejfpj4c2.webp",
+    "pexels-xanainai-4": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075786/atrab_aromatics/products/eqoym6if7mjugow2lsfd.webp",
+    "pexels-valeriya-3": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075789/atrab_aromatics/products/i2azf1phaptnq1jrwtxi.webp",
+    "1000211810-removebg-preview": "https://res.cloudinary.com/za3g9rhe/image/upload/v1792075790/atrab_aromatics/products/bnruelul1yor9noksggn.webp",
+  },
+};
+
 /**
  * Retrieve active Cloudinary configuration (from localStorage or default)
  */

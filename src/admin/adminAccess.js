@@ -22,10 +22,21 @@ import {
 } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { auth, db, firebaseConfig } from "../firebase/config";
+import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
 export const ROLES = { SUPER: "SuperAdmin", ADMIN: "Admin" };
 export const ROLE_OPTIONS = [ROLES.SUPER, ROLES.ADMIN];
-export const DEFAULT_PANEL_LOGO = "/logos/logo.png";
+
+/** Returns the active admin dashboard panel logo from local cache or default */
+export function getStoredPanelLogo() {
+  try {
+    const saved = localStorage.getItem("atrab_panel_logo");
+    if (saved && saved !== "/logos/logo.png") return saved;
+  } catch {}
+  return CLOUDINARY_DEFAULT_LOGO;
+}
+
+export const DEFAULT_PANEL_LOGO = getStoredPanelLogo();
 
 const nowIso = () => new Date().toISOString();
 
@@ -194,16 +205,30 @@ export function friendlyAuthError(err) {
 export async function getPanelLogo() {
   try {
     const snap = await getDoc(doc(db, "admin_settings", "branding"));
-    return (snap.exists() && snap.data().panelLogo) || DEFAULT_PANEL_LOGO;
-  } catch {
-    return DEFAULT_PANEL_LOGO;
+    if (snap.exists() && snap.data().panelLogo) {
+      const remote = snap.data().panelLogo;
+      if (remote && remote !== "/logos/logo.png") {
+        try {
+          localStorage.setItem("atrab_panel_logo", remote);
+        } catch {}
+        return remote;
+      }
+    }
+  } catch (e) {
+    console.warn("Could not retrieve remote panel logo:", e);
   }
+  return getStoredPanelLogo();
 }
 
 export async function savePanelLogo(url) {
+  const finalLogo = (url && url !== "/logos/logo.png") ? url : CLOUDINARY_DEFAULT_LOGO;
+  try {
+    localStorage.setItem("atrab_panel_logo", finalLogo);
+    window.dispatchEvent(new CustomEvent("atrab_panel_logo_updated", { detail: finalLogo }));
+  } catch {}
   await setDoc(
     doc(db, "admin_settings", "branding"),
-    { panelLogo: url || DEFAULT_PANEL_LOGO, updatedAt: nowIso(), updatedBy: auth.currentUser?.email || "" },
+    { panelLogo: finalLogo, updatedAt: nowIso(), updatedBy: auth.currentUser?.email || "" },
     { merge: true }
   );
 }

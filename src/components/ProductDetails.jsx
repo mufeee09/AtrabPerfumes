@@ -4,10 +4,16 @@ import { ArrowLeft, ShoppingBag, Sparkles, Clock, Compass, Layers, ShieldCheck, 
 import confetti from "canvas-confetti";
 import Footer from "./Footer";
 import { useCart } from "../context/CartContext";
-import { normalizeProduct, getDefaultVolumeOption, getVisibleNoteTiers } from "../context/SiteContentContext";
+import { normalizeProduct, getDefaultVolumeOption, getVisibleNoteTiers, useSiteContent } from "../context/SiteContentContext";
+import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
 export default function ProductDetails({ product: rawProduct, onBack, onOpenCart, onBuyNow }) {
   const { addToCart, cartCount } = useCart();
+  const { content } = useSiteContent();
+  const logo = (content?.header?.logo && content?.header?.logo !== "/logos/logo.png")
+    ? content.header.logo
+    : CLOUDINARY_DEFAULT_LOGO;
+  const brandName = content?.header?.brandName || "Atrab Aromatics";
   // Admin-created flacons (and products restored from browser history) may use
   // the older data shape — normalise so every field below is always present.
   const product = useMemo(() => normalizeProduct(rawProduct), [rawProduct]);
@@ -94,12 +100,15 @@ export default function ProductDetails({ product: rawProduct, onBack, onOpenCart
           {/* Center Brand Identity */}
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/logos/logo.png"
-              alt="Atrab Aromatics Insignia"
+              src={logo}
+              alt={`${brandName} Insignia`}
+              onError={(e) => {
+                e.currentTarget.src = CLOUDINARY_DEFAULT_LOGO;
+              }}
               className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
             />
             <span className="font-serif text-sm sm:text-lg tracking-[0.25em] text-white uppercase font-medium hidden sm:inline-block">
-              Atrab Aromatics
+              {brandName}
             </span>
           </div>
 
@@ -138,6 +147,9 @@ export default function ProductDetails({ product: rawProduct, onBack, onOpenCart
                   src={src}
                   alt={idx === activeImageIndex ? `${product.name} flacon` : ""}
                   aria-hidden={idx !== activeImageIndex}
+                  onError={(e) => {
+                    e.currentTarget.src = CLOUDINARY_FALLBACK_PRODUCT_IMAGE;
+                  }}
                   draggable={false}
                   decoding="async"
                   className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-out ${
@@ -172,7 +184,14 @@ export default function ProductDetails({ product: rawProduct, onBack, onOpenCart
                         : "ring-1 ring-white/10 opacity-55 hover:opacity-100"
                     }`}
                   >
-                    <img src={imgSrc} alt="" className="w-full h-full object-cover" />
+                    <img
+                      src={imgSrc}
+                      alt=""
+                      onError={(e) => {
+                        e.currentTarget.src = CLOUDINARY_FALLBACK_PRODUCT_IMAGE;
+                      }}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>

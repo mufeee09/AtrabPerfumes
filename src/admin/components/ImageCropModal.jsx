@@ -48,6 +48,7 @@ export default function ImageCropModal({
   const imageRef = useRef(null);
   // Active pointers (for one-finger drag and two-finger pinch zoom on phones)
   const pointersRef = useRef(new Map());
+  const uploadLockRef = useRef(false);
   const pinchRef = useRef(null);
 
   // Lock page scroll while the editor is open; Escape closes it
@@ -165,7 +166,8 @@ export default function ImageCropModal({
    * and upload directly to Cloudinary
    */
   const handleCropAndUpload = async () => {
-    if (!imageRef.current) return;
+    if (!imageRef.current || uploadLockRef.current) return; // ignore double-clicks
+    uploadLockRef.current = true;
     setIsUploading(true);
     setUploadProgress(0);
     setError("");
@@ -247,6 +249,7 @@ export default function ImageCropModal({
       const nextUrls = [...uploadedUrls, result.url];
       setUploadedUrls(nextUrls);
       setIsUploading(false);
+      uploadLockRef.current = false;
 
       // If more files exist in queue, advance to next
       if (currentIndex + 1 < files.length) {
@@ -260,6 +263,7 @@ export default function ImageCropModal({
       console.error("Adaptation and upload error:", err);
       setError(err.message || "Failed to adapt and upload image.");
       setIsUploading(false);
+      uploadLockRef.current = false;
     }
   };
 

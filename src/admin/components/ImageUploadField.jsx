@@ -12,6 +12,7 @@ import {
   GripVertical,
   ChevronLeft,
   ChevronRight,
+  Star,
 } from "lucide-react";
 import ImageCropModal from "./ImageCropModal";
 
@@ -34,7 +35,11 @@ export default function ImageUploadField({
   const [error, setError] = useState("");
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [pendingFiles, setPendingFiles] = useState([]);
+  const [cropBatch, setCropBatch] = useState(0); // new key per batch → crop editor always starts fresh
+  const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
+  // file fingerprint → uploaded URL, so picking the same file again never adds a duplicate
+  const uploadedByFileRef = useRef(new Map());
 
   // ---- Drag-to-reorder (pointer events → works with mouse, pen and touch) ----
   const tileRefs = useRef([]);
@@ -52,8 +57,11 @@ export default function ImageUploadField({
     ? [value]
     : [];
 
+  const fileKey = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+
   const handleFilesSelected = (fileList) => {
     if (!fileList || fileList.length === 0) return;
+    setNotice("");
 
     const validFiles = [];
     for (let i = 0; i < fileList.length; i++) {
@@ -69,9 +77,31 @@ export default function ImageUploadField({
       validFiles.push(file);
     }
 
-    if (validFiles.length > 0) {
+    // Multiple mode: skip files picked twice in this batch, or already uploaded and still in the gallery
+    let toCrop = validFiles;
+    if (multiple) {
+      const seen = new Set();
+      toCrop = validFiles.filter((f) => {
+        const k = fileKey(f);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        const url = uploadedByFileRef.current.get(k);
+        return !(url && imageList.includes(url));
+      });
+      const skipped = validFiles.length - toCrop.length;
+      if (skipped > 0) {
+        setNotice(
+          toCrop.length === 0
+            ? "That photo is already in the gallery."
+            : `${skipped} photo${skipped > 1 ? "s were" : " was"} already in the gallery and skipped.`
+        );
+      }
+    }
+
+    if (toCrop.length > 0) {
       setError("");
-      setPendingFiles(validFiles);
+      setPendingFiles(toCrop);
+      setCropBatch((n) => n + 1);
       setCropModalOpen(true);
     }
   };
@@ -92,15 +122,23 @@ export default function ImageUploadField({
     }
   };
 
-  // Called when ImageCropModal finishes adapting & uploading to Cloudinary
+  // Called once when ImageCropModal finishes the batch (one URL per file, in order)
   const handleCropComplete = (uploadedUrls) => {
     if (!uploadedUrls || uploadedUrls.length === 0) return;
+    uploadedUrls.forEach((url, i) => {
+      const f = pendingFiles[i];
+      if (f && url) uploadedByFileRef.current.set(fileKey(f), url);
+    });
 
     if (multiple) {
-      const merged = [...imageList, ...uploadedUrls];
+      // Append only URLs that aren't already in the gallery (never duplicates)
+      const merged = [...imageList];
+      uploadedUrls.forEach((url) => {
+        if (url && !merged.includes(url)) merged.push(url);
+      });
       onChange(merged);
     } else {
-      onChange(uploadedUrls[0]);
+      onChange(uploadedUrls[uploadedUrls.length - 1]);
     }
   };
 
@@ -210,9 +248,10 @@ export default function ImageUploadField({
     return order;
   })();
 
-  // Multiple mode: remove an extra image (only when > 1 image exists)
+  // Multiple mode: remove any image (including the last one)
   const handleRemoveExtraImage = (index) => {
     if (!multiple) return;
+    setNotice("");
     const filtered = imageList.filter((_, i) => i !== index);
     onChange(filtered);
   };
@@ -250,6 +289,15 @@ export default function ImageUploadField({
             className="text-red-400 hover:text-white text-xs cursor-pointer"
           >
             Dismiss
+          </button>
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="p-2.5 rounded-xl bg-amber-400/10 border border-amber-300/25 text-amber-100 text-xs font-mono flex items-center justify-between gap-2">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice("")} className="text-amber-300/80 hover:text-white text-xs cursor-pointer shrink-0">
+            OK
           </button>
         </div>
       )}
@@ -334,7 +382,8 @@ export default function ImageUploadField({
                   Flacon Views ({imageList.length})
                 </span>
                 <span className="text-[10px] text-white/40 font-mono">
-                  Drag to reorder · first photo is the storefront Primary
+                  <span className="sm:hidden">Drag to reorder · tap ☆ to make a photo the primary</span>
+                  <span className="hidden sm:inline">Drag to reorder · first photo is the storefront Primary</span>
                 </span>
               </div>
 
@@ -374,41 +423,45 @@ export default function ImageUploadField({
 
                       {/* Primary badge / Make Primary */}
                       {isPrimarySlot ? (
-                        <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-amber-400 text-black text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
-                          Primary
+                        <div className="absolute top-1.5 left-1.5 h-6 sm:h-auto px-1.5 sm:px-2 sm:py-0.5 rounded-md bg-amber-400 text-black text-[8px] sm:text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
+                          <Star className="w-2.5 h-2.5 fill-current sm:hidden" />
+                          <span className="hidden sm:inline">Primary</span>
                         </div>
                       ) : (
                         !dragState && (
                           <button
                             type="button"
                             onClick={() => handleSetPrimary(origIdx)}
-                            className="absolute top-1.5 left-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 px-2 py-0.5 rounded-md bg-black/80 hover:bg-amber-400 hover:text-black text-white text-[9px] font-mono transition-all cursor-pointer"
+                            className="absolute top-1.5 left-1.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 w-6 h-6 sm:w-auto sm:h-auto sm:px-2 sm:py-0.5 flex items-center justify-center rounded-md bg-black/75 hover:bg-amber-400 hover:text-black text-white text-[9px] font-mono backdrop-blur-sm transition-all cursor-pointer"
                             title="Set as Primary storefront photo"
+                            aria-label={`Make photo ${pos + 1} the primary photo`}
                           >
-                            Make Primary
+                            <Star className="w-3 h-3 sm:hidden" />
+                            <span className="hidden sm:inline">Make Primary</span>
                           </button>
                         )
                       )}
 
                       {/* Delete */}
-                      {imageList.length > 1 && !dragState && (
+                      {!dragState && (
                         <button
                           type="button"
                           onClick={() => handleRemoveExtraImage(origIdx)}
-                          className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 p-1 rounded-md bg-red-600/80 hover:bg-red-500 text-white transition-all cursor-pointer"
-                          title="Remove this photo view"
+                          className="absolute top-1.5 right-1.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100 w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-md bg-red-600/85 hover:bg-red-500 text-white transition-all cursor-pointer"
+                          title={imageList.length === 1 ? "Remove this photo (add another before saving)" : "Remove this photo view"}
+                          aria-label={`Remove photo ${pos + 1}`}
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </button>
                       )}
 
                       {/* Bottom bar: position + move buttons + grip */}
-                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-1.5 bg-gradient-to-t from-black/80 to-transparent">
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 pt-4 pb-1.5 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
                         <span className="px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-mono text-white/80 tabular-nums">
                           {pos + 1}
                         </span>
                         {!dragState && (
-                          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                          <div className="hidden sm:flex items-center gap-0.5 pointer-events-auto [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
                             <button
                               type="button"
                               onClick={() => moveImage(origIdx, origIdx - 1)}
@@ -531,7 +584,9 @@ export default function ImageUploadField({
       )}
 
       {/* ---------------- INTERACTIVE EDIT / ADAPT MODAL ---------------- */}
+      {cropModalOpen && (
       <ImageCropModal
+        key={cropBatch}
         isOpen={cropModalOpen}
         onClose={() => setCropModalOpen(false)}
         files={pendingFiles}
@@ -541,6 +596,7 @@ export default function ImageUploadField({
         targetHeight={targetHeight}
         onComplete={handleCropComplete}
       />
+      )}
     </div>
   );
 }

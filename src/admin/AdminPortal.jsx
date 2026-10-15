@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { auth, db } from "../firebase/config";
 import { doc, onSnapshot } from "firebase/firestore";
 import { signOut, onAuthStateChanged } from "firebase/auth";
-import { getAdminAccess, accessDeniedMessage, getPanelLogo, DEFAULT_PANEL_LOGO, ROLE_OPTIONS } from "./adminAccess";
+import { getAdminAccess, accessDeniedMessage, getPanelLogo, getStoredPanelLogo, DEFAULT_PANEL_LOGO, ROLE_OPTIONS } from "./adminAccess";
 
 export default function AdminPortal({ onExitToStore }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -24,10 +24,23 @@ export default function AdminPortal({ onExitToStore }) {
 
   const [adminRecord, setAdminRecord] = useState(null); // { uid, email, role, active, displayName }
   const [accessError, setAccessError] = useState("");
-  const [panelLogo, setPanelLogo] = useState(DEFAULT_PANEL_LOGO);
+  const [panelLogo, setPanelLogo] = useState(() => getStoredPanelLogo());
 
   useEffect(() => {
-    getPanelLogo().then(setPanelLogo);
+    let isMounted = true;
+    getPanelLogo().then((logo) => {
+      if (isMounted && logo) setPanelLogo(logo);
+    });
+
+    const handleLogoUpdate = (e) => {
+      if (e.detail && isMounted) setPanelLogo(e.detail);
+    };
+
+    window.addEventListener("atrab_panel_logo_updated", handleLogoUpdate);
+    return () => {
+      isMounted = false;
+      window.removeEventListener("atrab_panel_logo_updated", handleLogoUpdate);
+    };
   }, []);
 
   const denyAccess = async (message) => {

@@ -1,9 +1,21 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound, AlertCircle } from "lucide-react";
 import { auth } from "../firebase/config";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { getStoredPanelLogo, getPanelLogo } from "./adminAccess";
 
-export default function AdminLogin({ onLoginSuccess, accessError = "", logoUrl = "/logos/logo.png" }) {
+export default function AdminLogin({ onLoginSuccess, accessError = "", logoUrl = "" }) {
+  const [panelLogo, setPanelLogo] = useState(() => (logoUrl && logoUrl !== "/logos/logo.png") ? logoUrl : getStoredPanelLogo());
+
+  useEffect(() => {
+    if (logoUrl && logoUrl !== "/logos/logo.png") {
+      setPanelLogo(logoUrl);
+    } else {
+      getPanelLogo().then((logo) => {
+        if (logo) setPanelLogo(logo);
+      });
+    }
+  }, [logoUrl]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -59,9 +71,9 @@ export default function AdminLogin({ onLoginSuccess, accessError = "", logoUrl =
         <div className="text-center mb-8 relative z-10">
           <div className="w-16 h-16 rounded-full p-2 bg-black/60 border border-amber-300/40 mx-auto mb-4 flex items-center justify-center shadow-lg">
             <img
-              src={logoUrl || "/logos/logo.png"}
-              onError={(e) => (e.currentTarget.src = "/logos/logo.png")}
-              alt="Atrab Insignia"
+              src={panelLogo || getStoredPanelLogo()}
+              onError={(e) => (e.currentTarget.src = getStoredPanelLogo())}
+              alt="Admin Dashboard Insignia"
               className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
             />
           </div>

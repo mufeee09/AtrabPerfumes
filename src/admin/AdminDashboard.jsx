@@ -663,8 +663,9 @@ export default function AdminDashboard({
     e.preventDefault();
     const volumeError = validateVolumes(productForm.volumes);
     const unnamedTier = productForm.noteTiers.find((t) => !t.core && !String(t.label).trim());
-    if (volumeError || unnamedTier) {
-      setProductFormError(volumeError || "Every extra note tier needs a name.");
+    const hasPhoto = (productForm.images && productForm.images.length > 0) || Boolean(productForm.image);
+    if (volumeError || unnamedTier || !hasPhoto) {
+      setProductFormError(volumeError || (unnamedTier ? "Every extra note tier needs a name." : "Add at least one flacon photo."));
       return;
     }
     setProductFormError("");
@@ -3414,6 +3415,7 @@ export default function AdminDashboard({
                         images: arr,
                         image: arr[0] || "",
                       });
+                      if (arr.length) setProductFormError((e) => (e === "Add at least one flacon photo." ? "" : e));
                     }}
                     helperText="Upload transparent PNG flacon shot or high-res luxury photography. Supports multiple gallery views."
                   />
@@ -3909,13 +3911,13 @@ export default function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="flex-1 sm:flex-none px-6 py-3 sm:py-2.5 rounded-full border border-white/15 text-white/70 hover:text-white hover:bg-white/5 font-mono text-xs uppercase tracking-wider transition-all cursor-pointer"
+                  className="flex-1 sm:flex-none whitespace-nowrap px-4 sm:px-6 py-3 sm:py-2.5 rounded-full border border-white/15 text-white/70 hover:text-white hover:bg-white/5 font-mono text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[1.4] sm:flex-none px-7 py-3 sm:py-2.5 rounded-full bg-white text-black font-semibold uppercase tracking-wider font-mono text-xs hover:bg-amber-100 shadow-lg hover:shadow-amber-500/10 transition-all cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]"
+                  className="flex-[1.4] sm:flex-none whitespace-nowrap px-5 sm:px-7 py-3 sm:py-2.5 rounded-full bg-white text-black font-semibold uppercase tracking-wide sm:tracking-wider font-mono text-[11px] sm:text-xs hover:bg-amber-100 shadow-lg hover:shadow-amber-500/10 transition-all cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <Save className="w-3.5 h-3.5 text-black" />
                   <span>Save Flacon</span>

@@ -3,6 +3,7 @@ import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Sparkles, ShieldCheck, Arr
 import Footer from "./Footer";
 import { useCart } from "../context/CartContext";
 import { useSiteContent } from "../context/SiteContentContext";
+import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
 export default function Cart({ onBack, onCheckout }) {
   const {
@@ -14,7 +15,11 @@ export default function Cart({ onBack, onCheckout }) {
     cartCount,
     cartTotal,
   } = useCart();
-  const { productsList } = useSiteContent();
+  const { content, productsList } = useSiteContent();
+  const logo = (content?.header?.logo && content?.header?.logo !== "/logos/logo.png")
+    ? content.header.logo
+    : CLOUDINARY_DEFAULT_LOGO;
+  const brandName = content?.header?.brandName || "Atrab Aromatics";
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -60,12 +65,15 @@ export default function Cart({ onBack, onCheckout }) {
           {/* Center Brand Identity */}
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/logos/logo.png"
-              alt="Atrab Aromatics Insignia"
+              src={logo}
+              alt={`${brandName} Insignia`}
+              onError={(e) => {
+                e.currentTarget.src = CLOUDINARY_DEFAULT_LOGO;
+              }}
               className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
             />
             <span className="font-serif text-sm sm:text-lg tracking-[0.25em] text-white uppercase font-medium hidden sm:inline-block">
-              Atrab Aromatics
+              {brandName}
             </span>
           </div>
 

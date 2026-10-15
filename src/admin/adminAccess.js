@@ -134,7 +134,8 @@ export const PASSWORD_MIN = 8;
 
 // URL of the free Vercel password API, set in .env:
 // VITE_PASSWORD_API_URL=https://your-project.vercel.app/api/set-admin-password
-export const PASSWORD_API_URL = String(import.meta.env.VITE_PASSWORD_API_URL || "").trim();
+// Defaults to the /api function deployed with this site on Vercel
+export const PASSWORD_API_URL = String(import.meta.env.VITE_PASSWORD_API_URL || "").trim() || "/api/set-admin-password";
 
 const apiError = (code, message) => Object.assign(new Error(message), { code: `api/${code}` });
 
@@ -158,6 +159,11 @@ export async function setAdminPassword({ uid, password, signOutEverywhere = true
     });
   } catch {
     throw apiError("unreachable", "");
+  }
+  const isJson = (res.headers.get("content-type") || "").includes("application/json");
+  if (!isJson) {
+    // e.g. `npm run dev` has no /api functions — they only run on Vercel (or `npx vercel dev`)
+    throw apiError("not-deployed", "");
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.ok) throw apiError(body.code || `http-${res.status}`, body.error || `Password service error (${res.status}).`);
@@ -185,9 +191,12 @@ export function passwordStrength(pw = "") {
 
 export function friendlyAuthError(err) {
   const code = err?.code || "";
-  if (code === "api/not-set") return "Password service isn't set up yet: add VITE_PASSWORD_API_URL to your .env and rebuild.";
+  if (code === "api/not-set" || code === "api/not-deployed")
+    return "The password service runs only on the deployed Vercel site (or with `npx vercel dev`), not with `npm run dev`.";
+  if (code === "api/not-configured")
+    return "Password service isn't configured: add FIREBASE_SERVICE_ACCOUNT in Vercel → Settings → Environment Variables, then redeploy.";
   if (code === "api/unreachable")
-    return "Can't reach the password service. Check VITE_PASSWORD_API_URL, and that this site's URL is in ALLOWED_ORIGINS on Vercel.";
+    return "Can't reach the password service. Check your internet connection and that the latest version is deployed on Vercel.";
   if (code.startsWith("api/") && err?.message) return err.message;
   if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Your current password is incorrect.";
   if (code === "auth/requires-recent-login") return "For security, sign out and sign in again, then retry.";

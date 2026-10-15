@@ -2,19 +2,20 @@
  * POST /api/set-admin-password
  * ------------------------------------------------------------------
  * Lets an ACTIVE SuperAdmin set a new password for another administrator.
- * Runs on Vercel (free plan) with the Firebase Admin SDK, so the Firebase
- * project can stay on the free Spark plan.
+ * Runs as a Vercel serverless function inside the same project as the website,
+ * using the Firebase Admin SDK, so Firebase can stay on the free Spark plan.
  *
  * Request:  Authorization: Bearer <Firebase ID token of the SuperAdmin>
  *           Body (JSON): { uid, password, signOutEverywhere }
  * Response: { ok: true }  or  { error: "message", code: "..." }
  *
  * Vercel environment variables (Project → Settings → Environment Variables):
- *   FIREBASE_SERVICE_ACCOUNT  the whole service-account JSON (paste as-is)
- *   ALLOWED_ORIGINS           comma-separated site URLs allowed to call this, e.g.
- *                             https://atrabaromatics-c8fc6.web.app,https://atrabaromatics-c8fc6.firebaseapp.com,http://localhost:5173
+ *   FIREBASE_SERVICE_ACCOUNT  the whole service-account JSON (paste as-is)          — required
+ *   ALLOWED_ORIGINS           extra sites allowed to call this (comma-separated)  — optional
+ *                             The website's own domain is always allowed, e.g. add
+ *                             http://localhost:5173 only if you test from local dev.
  */
-import { getAdmin } from "../lib/firebaseAdmin.js";
+import { getAdmin } from "./_lib/firebaseAdmin.js";
 
 const MIN_LEN = 8;
 const MAX_LEN = 128;
@@ -25,9 +26,18 @@ const allowedOrigins = () =>
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
+function sameSite(origin, req) {
+  try {
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    return Boolean(host) && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 function applyCors(req, res) {
   const origin = String(req.headers.origin || "").replace(/\/+$/, "");
-  const ok = origin && allowedOrigins().includes(origin);
+  const ok = Boolean(origin) && (sameSite(origin, req) || allowedOrigins().includes(origin));
   if (ok) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
@@ -43,7 +53,7 @@ const fail = (res, status, code, error) => res.status(status).json({ code, error
 export default async function handler(req, res) {
   const originOk = applyCors(req, res);
   if (req.method === "OPTIONS") return res.status(originOk ? 204 : 403).end();
-  if (!originOk) return fail(res, 403, "origin-not-allowed", "This website is not allowed to call the password service. Add it to ALLOWED_ORIGINS in Vercel.");
+  if (!originOk) return fail(res, 403, "origin-not-allowed", "This website is not allowed to call the password service. Add its URL to ALLOWED_ORIGINS in Vercel.");
   if (req.method !== "POST") return fail(res, 405, "method-not-allowed", "Use POST.");
 
   let admin;

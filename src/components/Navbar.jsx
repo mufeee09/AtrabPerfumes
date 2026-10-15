@@ -1,12 +1,108 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight, ShoppingBag } from "lucide-react";
+import { Menu, X, Sparkles, MessageCircle, Phone, ArrowUpRight, ShoppingBag, User, LogOut, ChevronDown } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useCustomerAuth } from "../context/CustomerAuthContext";
+import { useSignOutConfirm } from "./account/ConfirmDialog";
 import { useSiteContent } from "../context/SiteContentContext";
 import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
-export default function Navbar({ onOpenCart }) {
+/** Desktop account control: "Sign in" when signed out, avatar menu when signed in */
+function AccountMenu({ onOpenAccount, onOpenLogin, askSignOut }) {
+  const { status, isSignedIn, user, profile, emailVerified } = useCustomerAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  if (status === "loading") return <span className="hidden md:block w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 animate-pulse" aria-hidden="true" />;
+
+  if (!isSignedIn) {
+    return (
+      <button
+        onClick={onOpenLogin}
+        aria-label="Sign in"
+        className="hidden md:inline-flex items-center justify-center gap-2 h-10 w-10 lg:w-auto lg:px-4 rounded-full border border-white/20 hover:border-amber-300/60 bg-white/[0.04] hover:bg-white/[0.08] text-white/90 hover:text-white text-xs tracking-[0.16em] uppercase whitespace-nowrap transition-colors cursor-pointer"
+      >
+        <User className="w-4 h-4 text-amber-300" />
+        <span className="hidden lg:inline">Sign in</span>
+      </button>
+    );
+  }
+
+  const name = profile?.name || user?.displayName || user?.email || "";
+  const first = name.split(/[\s@]/)[0];
+  return (
+    <div className="relative hidden md:block" ref={ref}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="inline-flex items-center gap-2 h-10 pl-1 pr-3 rounded-full border border-white/20 hover:border-amber-300/60 bg-white/[0.04] hover:bg-white/[0.08] text-white/90 text-xs whitespace-nowrap transition-colors cursor-pointer"
+      >
+        <span className="relative w-8 h-8 rounded-full bg-gradient-to-br from-amber-300/35 to-amber-600/15 border border-amber-300/40 flex items-center justify-center font-serif text-sm text-amber-100">
+          {(first || "A").charAt(0).toUpperCase()}
+          {!emailVerified && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#121214]" title="Email not verified" />}
+        </span>
+        <span className="hidden lg:inline max-w-[110px] truncate">{first}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-white/50 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 top-full mt-2.5 w-64 p-2 rounded-2xl bg-[#17181c]/98 backdrop-blur-xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.7)] origin-top-right"
+          >
+            <div className="px-3 py-2.5 border-b border-white/[0.07] mb-1.5">
+              <p className="text-sm text-white truncate">{name}</p>
+              <p className="text-[11px] text-white/45 truncate">{user?.email}</p>
+              {!emailVerified && <p className="mt-1.5 text-[11px] text-amber-300">Email not verified yet</p>}
+            </div>
+            <button
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onOpenAccount();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-[13px] text-white/85 hover:bg-white/[0.06] cursor-pointer"
+            >
+              <User className="w-4 h-4 text-amber-300" /> My account
+            </button>
+            <button
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                askSignOut();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-[13px] text-red-200 hover:bg-red-500/10 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" /> Sign out
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export default function Navbar({ onOpenCart, onOpenAccount = () => {}, onOpenLogin = () => {} }) {
   const { cartCount } = useCart();
+  const { isSignedIn, user, profile, emailVerified } = useCustomerAuth();
+  const { askSignOut, signOutDialog } = useSignOutConfirm();
   const { content } = useSiteContent();
   const headerContent = content?.header || {};
 
@@ -139,6 +235,9 @@ export default function Navbar({ onOpenCart }) {
               )}
             </button>
 
+            {/* Account (desktop) */}
+            <AccountMenu onOpenAccount={onOpenAccount} onOpenLogin={onOpenLogin} askSignOut={askSignOut} />
+
             {/* Desktop Concierge Link */}
             {conciergeBtn.enabled !== false && (
               <div className="hidden md:flex items-center">
@@ -179,6 +278,48 @@ export default function Navbar({ onOpenCart }) {
             transition={{ duration: 0.25 }}
             className="fixed inset-x-0 top-0 pt-24 pb-8 px-6 z-40 bg-[#121214]/95 backdrop-blur-2xl border-b border-white/15 shadow-2xl flex flex-col gap-6 xl:hidden"
           >
+            {/* Account (mobile) */}
+            {isSignedIn ? (
+              <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+                <span className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-amber-300/35 to-amber-600/15 border border-amber-300/40 flex items-center justify-center font-serif text-base text-amber-100">
+                  {(profile?.name || user?.email || "A").charAt(0).toUpperCase()}
+                </span>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAccount();
+                  }}
+                  className="min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  <span className="block text-sm text-white truncate">{profile?.name || user?.email}</span>
+                  <span className={`block text-[11px] truncate ${emailVerified ? "text-white/45" : "text-amber-300"}`}>
+                    {emailVerified ? "View my account" : "Verify your email →"}
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    askSignOut();
+                  }}
+                  aria-label="Sign out"
+                  className="w-10 h-10 shrink-0 rounded-full border border-white/10 bg-white/[0.04] text-red-200 flex items-center justify-center cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenLogin();
+                }}
+                className="w-full py-3.5 rounded-xl border border-white/15 bg-white/[0.05] text-white text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <User className="w-4 h-4 text-amber-300" />
+                <span>Sign in / Create account</span>
+              </button>
+            )}
+
             <div className="flex flex-col gap-4">
               {navLinks.map((link) => (
                 <a
@@ -242,6 +383,7 @@ export default function Navbar({ onOpenCart }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {signOutDialog}
     </>
   );
 }

@@ -25,6 +25,7 @@ export const triggerRazorpayCheckout = ({
   totalAmount = 0,
   description = "Atrab Aromatics Haute Parfumerie Purchase",
   image,
+  customer = null, // { uid, name, email, phone } of the signed-in customer
   onSuccess = () => {},
 }) => {
   const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
@@ -51,11 +52,12 @@ export const triggerRazorpayCheckout = ({
       onSuccess(response);
     },
     prefill: {
-      name: "",
-      email: "",
-      contact: "",
+      name: customer?.name || "",
+      email: customer?.email || "",
+      contact: customer?.phone || "",
     },
     notes: {
+      customerUid: customer?.uid || "",
       itemsSummary: items.map((i) => `${i.name} (${i.selectedVolume?.label || i.selectedVolume} x${i.quantity})`).join(", "),
     },
     theme: {

@@ -33,8 +33,10 @@ import {
   Users,
   Crown as CrownIcon,
   ChevronDown,
+  UserRound,
 } from "lucide-react";
 import AdminsManager from "./components/AdminsManager";
+import CustomersManager from "./components/CustomersManager";
 import { ROLES, savePanelLogo, DEFAULT_PANEL_LOGO } from "./adminAccess";
 import { PRODUCTS } from "../data/products";
 import { auth, db } from "../firebase/config";
@@ -107,7 +109,7 @@ export default function AdminDashboard({
 }) {
   const isSuperAdmin = adminRecord?.role === ROLES.SUPER;
   // Navigation active tab:
-  // "header" | "hero" | "about" | "products" | "contact" | "footer" | "orders" | "inquiries" | "security" | "profile"
+  // "header" | "hero" | "about" | "products" | "contact" | "footer" | "customers" | "orders" | "inquiries" | "security" | "profile"
   const [activeTab, setActiveTab] = useState("header");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   // Mobile drawer: lock page scroll while open, close on Escape
@@ -856,6 +858,7 @@ export default function AdminDashboard({
       { id: "footer", label: "Footer & Socials", icon: Compass },
     ]},
     { group: "OPERATIONS", items: [
+      { id: "customers", label: "Customers", icon: UserRound },
       { id: "orders", label: "Customer Orders", icon: ShoppingBag },
       { id: "inquiries", label: "Concierge Inquiries", icon: MessageSquare },
     ]},
@@ -1080,6 +1083,8 @@ export default function AdminDashboard({
                 ? "Executive Profile & Session"
                 : activeTab === "admins"
                 ? "Administrators & Roles"
+                : activeTab === "customers"
+                ? "Customers & Accounts"
                 : `${activeTab} Management`}
             </h2>
             <p className="text-[11px] text-white/40 font-mono">
@@ -3233,6 +3238,11 @@ export default function AdminDashboard({
                 </button>
               </div>
             </form>
+          )}
+
+          {/* ==================== CUSTOMERS ==================== */}
+          {activeTab === "customers" && (
+            <CustomersManager isSuperAdmin={isSuperAdmin} requestConfirmation={requestConfirmation} notify={notifyMessage} />
           )}
 
           {/* ==================== 8. ORDERS ==================== */}

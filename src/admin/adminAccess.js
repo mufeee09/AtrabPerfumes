@@ -140,22 +140,22 @@ export const PASSWORD_API_URL = String(import.meta.env.VITE_PASSWORD_API_URL || 
 const apiError = (code, message) => Object.assign(new Error(message), { code: `api/${code}` });
 
 /**
- * SuperAdmin sets a new password for ANOTHER admin.
- * The browser SDK cannot change someone else's password, so this calls the
- * small Vercel endpoint (password-api/), which uses the Firebase Admin SDK.
+ * Calls one of the site's /api functions as the signed-in admin.
+ * The browser SDK cannot change other users' logins, so these small Vercel
+ * functions (api/) do it with the Firebase Admin SDK after checking our token.
  */
-export async function setAdminPassword({ uid, password, signOutEverywhere = true }) {
-  if (!PASSWORD_API_URL) throw apiError("not-set", "");
+async function callAdminApi(url, payload, label = "admin service") {
+  if (!url) throw apiError("not-set", "");
   const user = auth.currentUser;
   if (!user) throw apiError("unauthenticated", "Sign in first.");
   const token = await user.getIdToken();
 
   let res;
   try {
-    res = await fetch(PASSWORD_API_URL, {
+    res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ uid, password, signOutEverywhere }),
+      body: JSON.stringify(payload),
     });
   } catch {
     throw apiError("unreachable", "");
@@ -166,11 +166,40 @@ export async function setAdminPassword({ uid, password, signOutEverywhere = true
     // Anything else = the function itself crashed (see Vercel → Logs).
     throw type.includes("text/html") || res.status === 404
       ? apiError("not-deployed", "")
-      : apiError("crashed", `The password service crashed (HTTP ${res.status}). Open Vercel → your project → Logs to see why.`);
+      : apiError("crashed", `The ${label} crashed (HTTP ${res.status}). Open Vercel → your project → Logs to see why.`);
   }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body.ok) throw apiError(body.code || `http-${res.status}`, body.error || `Password service error (${res.status}).`);
+  if (!res.ok || !body.ok) throw apiError(body.code || `http-${res.status}`, body.error || `${label} error (${res.status}).`);
+  return body;
 }
+
+/** SuperAdmin sets a new password for ANOTHER admin */
+export async function setAdminPassword({ uid, password, signOutEverywhere = true }) {
+  await callAdminApi(PASSWORD_API_URL, { uid, password, signOutEverywhere }, "password service");
+}
+
+/* ---------------- Customers (api/admin-customers.js) ---------------- */
+export const CUSTOMERS_API_URL =
+  String(import.meta.env.VITE_CUSTOMERS_API_URL || "").trim() || "/api/admin-customers";
+
+const customersApi = (payload) => callAdminApi(CUSTOMERS_API_URL, payload, "customer service");
+
+/** Login details for up to 100 customers: { [uid]: { emailVerified, disabled, lastSignInTime, creationTime } | { missing } } */
+export async function customerAuthInfo(uids) {
+  if (!uids?.length) return {};
+  const out = {};
+  for (let i = 0; i < uids.length; i += 100) {
+    const { users } = await customersApi({ action: "auth-info", uids: uids.slice(i, i + 100) });
+    Object.assign(out, users);
+  }
+  return out;
+}
+
+export const updateCustomer = (uid, { name, phone }) => customersApi({ action: "update", uid, name, phone });
+export const setCustomerActive = (uid, active) => customersApi({ action: active ? "reactivate" : "deactivate", uid });
+/** SuperAdmin only. Returns { result: "deleted" | "anonymized" | "already-deleted" } */
+export const deleteCustomer = (uid, confirmEmail) => customersApi({ action: "delete", uid, confirmEmail });
+export const sendCustomerPasswordEmail = (email) => sendPasswordResetEmail(auth, email);
 
 /** Signed-in admin changes their OWN password (needs the current one) */
 export async function changeOwnPassword(currentPassword, newPassword) {
@@ -196,12 +225,12 @@ export function friendlyAuthError(err) {
   const code = err?.code || "";
   if (code === "api/not-set" || code === "api/not-deployed")
     return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-      ? "The password service doesn't run with `npm run dev`. Test it on your live Vercel site."
-      : "The password service isn't deployed yet: push the latest code (with the api/ folder and vercel.json) so Vercel redeploys.";
+      ? "This feature uses the site's /api service, which doesn't run with `npm run dev`. Test it on your live Vercel site."
+      : "The /api service isn't deployed yet: push the latest code (with the api/ folder and vercel.json) so Vercel redeploys.";
   if (code === "api/not-configured")
-    return "Password service isn't configured: add FIREBASE_SERVICE_ACCOUNT in Vercel → Settings → Environment Variables, then redeploy.";
+    return "The /api service isn't configured: add FIREBASE_SERVICE_ACCOUNT in Vercel → Settings → Environment Variables, then redeploy.";
   if (code === "api/unreachable")
-    return "Can't reach the password service. Check your internet connection and that the latest version is deployed on Vercel.";
+    return "Can't reach the /api service. Check your internet connection and that the latest version is deployed on Vercel.";
   if (code.startsWith("api/") && err?.message) return err.message;
   if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Your current password is incorrect.";
   if (code === "auth/requires-recent-login") return "For security, sign out and sign in again, then retry.";

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Sparkles, ShieldCheck, ArrowRight } from "lucide-react";
 import Footer from "./Footer";
 import { useCart } from "../context/CartContext";
+import { useCustomerAuth } from "../context/CustomerAuthContext";
 import { useSiteContent } from "../context/SiteContentContext";
 import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
@@ -16,6 +17,9 @@ export default function Cart({ onBack, onCheckout }) {
     cartTotal,
   } = useCart();
   const { content, productsList } = useSiteContent();
+  const { isSignedIn, emailVerified, status: authStatus } = useCustomerAuth();
+  const checkoutLabel =
+    authStatus === "loading" ? "Proceed to Checkout" : !isSignedIn ? "Sign in to Checkout" : !emailVerified ? "Verify Email to Checkout" : "Proceed to Checkout";
   const logo = (content?.header?.logo && content?.header?.logo !== "/logos/logo.png")
     ? content.header.logo
     : CLOUDINARY_DEFAULT_LOGO;
@@ -293,8 +297,15 @@ export default function Cart({ onBack, onCheckout }) {
                 className="w-full h-[52px] sm:h-auto sm:py-4 rounded-full bg-white hover:bg-amber-100 text-black font-semibold text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] whitespace-nowrap flex items-center justify-center gap-2 transition-all shadow-[0_4px_25px_rgba(255,255,255,0.2)] hover:scale-102 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-white"
               >
                 <Sparkles className="w-4 h-4 text-black" />
-                <span>Proceed to Checkout</span>
+                <span>{checkoutLabel}</span>
               </button>
+              {authStatus !== "loading" && (!isSignedIn || !emailVerified) && unavailableCount === 0 && (
+                <p className="mt-3 text-[11.5px] leading-snug text-white/45 text-center">
+                  {!isSignedIn
+                    ? "An account with a verified email is required to place an order."
+                    : "Please verify your email address to place an order."}
+                </p>
+              )}
 
               {/* Assurance note */}
               <div className="mt-5 sm:mt-6 pt-4 border-t border-white/5 flex items-center justify-center gap-2 text-[11px] text-white/50 text-center">

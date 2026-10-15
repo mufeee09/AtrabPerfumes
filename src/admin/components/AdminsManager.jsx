@@ -44,11 +44,11 @@ import {
 /* ================================================================== */
 /*  Shared bits                                                        */
 /* ================================================================== */
-const inputCls =
+export const inputCls =
   "w-full h-11 px-4 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-white/30 text-[13px] outline-none focus:border-amber-300/80 focus:bg-white/[0.06] transition-colors";
 const labelInline = "block text-[10px] leading-none uppercase tracking-[0.18em] text-white/50 font-mono";
-const labelCls = `${labelInline} mb-2.5`;
-const ghostBtn =
+export const labelCls = `${labelInline} mb-2.5`;
+export const ghostBtn =
   "h-9 px-3 rounded-lg border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/20 text-white/75 hover:text-white text-[11px] font-mono inline-flex items-center gap-1.5 cursor-pointer transition-colors";
 
 const initials = (a) => {
@@ -112,7 +112,7 @@ function StatusSwitch({ active, onToggle, email }) {
   );
 }
 
-function CopyButton({ value, label = "Copy", className = "" }) {
+export function CopyButton({ value, label = "Copy", className = "" }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -131,7 +131,7 @@ function CopyButton({ value, label = "Copy", className = "" }) {
   );
 }
 
-function Modal({ open, onClose, title, subtitle, icon: Icon, children, busy = false }) {
+export function Modal({ open, onClose, title, subtitle, icon: Icon, children, busy = false }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === "Escape" && !busy && onClose();
@@ -229,7 +229,7 @@ function StrengthMeter({ password }) {
   );
 }
 
-const ErrorLine = ({ children }) =>
+export const ErrorLine = ({ children }) =>
   children ? (
     <p role="alert" className="flex items-start gap-2 text-xs text-red-300 bg-red-500/[0.07] border border-red-500/20 rounded-xl px-3 py-2.5">
       <AlertCircle className="w-4 h-4 shrink-0 mt-px" /> <span>{children}</span>

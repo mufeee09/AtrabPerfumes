@@ -160,10 +160,13 @@ export async function setAdminPassword({ uid, password, signOutEverywhere = true
   } catch {
     throw apiError("unreachable", "");
   }
-  const isJson = (res.headers.get("content-type") || "").includes("application/json");
-  if (!isJson) {
-    // e.g. `npm run dev` has no /api functions — they only run on Vercel (or `npx vercel dev`)
-    throw apiError("not-deployed", "");
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("application/json")) {
+    // HTML back = no /api function here (local `npm run dev`, or the api/ folder isn't deployed yet).
+    // Anything else = the function itself crashed (see Vercel → Logs).
+    throw type.includes("text/html") || res.status === 404
+      ? apiError("not-deployed", "")
+      : apiError("crashed", `The password service crashed (HTTP ${res.status}). Open Vercel → your project → Logs to see why.`);
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.ok) throw apiError(body.code || `http-${res.status}`, body.error || `Password service error (${res.status}).`);
@@ -192,7 +195,9 @@ export function passwordStrength(pw = "") {
 export function friendlyAuthError(err) {
   const code = err?.code || "";
   if (code === "api/not-set" || code === "api/not-deployed")
-    return "The password service runs only on the deployed Vercel site (or with `npx vercel dev`), not with `npm run dev`.";
+    return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+      ? "The password service doesn't run with `npm run dev`. Test it on your live Vercel site."
+      : "The password service isn't deployed yet: push the latest code (with the api/ folder and vercel.json) so Vercel redeploys.";
   if (code === "api/not-configured")
     return "Password service isn't configured: add FIREBASE_SERVICE_ACCOUNT in Vercel → Settings → Environment Variables, then redeploy.";
   if (code === "api/unreachable")

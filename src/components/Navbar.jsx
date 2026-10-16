@@ -146,6 +146,15 @@ export default function Navbar({ onOpenCart, onOpenAccount = () => {}, onOpenLog
     return () => observer.disconnect();
   }, []);
 
+  // Switch the header to frosted glass as soon as the page scrolls under it
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const glass = scrolled || mobileMenuOpen;
+
   const handleNavClick = (e, href) => {
     e.preventDefault();
     setMobileMenuOpen(false);
@@ -158,13 +167,36 @@ export default function Navbar({ onOpenCart, onOpenAccount = () => {}, onOpenLog
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 border-b transition-[height,background-color,border-color,box-shadow] duration-300 ${
-          scrolled
-            ? "h-16 lg:h-[68px] bg-[#121214]/90 backdrop-blur-md border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
-            : "h-[72px] lg:h-[84px] bg-gradient-to-b from-black/70 via-black/30 to-transparent border-transparent"
+        className={`fixed top-0 left-0 right-0 z-50 transition-[height] duration-300 ${
+          glass ? "h-16 lg:h-[68px]" : "h-[72px] lg:h-[84px]"
         }`}
       >
-        <div className="h-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-8">
+        {/* Top-of-page fade (over the hero) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-transparent transition-opacity duration-500 ${
+            glass ? "opacity-0" : "opacity-100"
+          }`}
+        />
+        {/* Frosted glass (blur + tint live on the same layer so the fade stays smooth) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(26,26,30,0.8)_0%,rgba(14,14,17,0.68)_100%)] backdrop-blur-2xl backdrop-saturate-[1.6] shadow-[0_14px_40px_-14px_rgba(0,0,0,0.85)] transition-opacity duration-500 ${
+            glass ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        {/* Soft champagne glow, top highlight and gold hairline */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${glass ? "opacity-100" : "opacity-0"}`}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(55%_140%_at_50%_0%,rgba(212,175,55,0.07),transparent_70%)]" />
+          <div className="absolute inset-x-0 top-0 h-px bg-white/[0.07]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-white/[0.06]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-amber-200/40 to-transparent" />
+        </div>
+
+        <div className="relative h-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-8">
           
           {/* Brand Logo & Title */}
           <a

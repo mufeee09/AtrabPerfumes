@@ -37,10 +37,11 @@ import {
 } from "lucide-react";
 import AdminsManager from "./components/AdminsManager";
 import CustomersManager from "./components/CustomersManager";
+import InquiriesManager from "./components/InquiriesManager";
 import { ROLES, savePanelLogo, DEFAULT_PANEL_LOGO } from "./adminAccess";
 import { PRODUCTS } from "../data/products";
 import { auth, db } from "../firebase/config";
-import { doc, deleteDoc } from "firebase/firestore";
+import { doc, deleteDoc, collection, onSnapshot } from "firebase/firestore";
 import {
   useSiteContent,
   DEFAULT_SITE_CONTENT,
@@ -128,6 +129,28 @@ export default function AdminDashboard({
   useEffect(() => {
     if (activeTab === "admins" && !isSuperAdmin) setActiveTab("profile");
   }, [activeTab, isSuperAdmin]);
+
+  // Real-time unread inquiries counter for sidebar badge
+  const [unreadInquiriesCount, setUnreadInquiriesCount] = useState(0);
+  useEffect(() => {
+    const colRef = collection(db, "inquiries");
+    const unsubscribe = onSnapshot(
+      colRef,
+      (snapshot) => {
+        let count = 0;
+        snapshot.docs.forEach((d) => {
+          const data = d.data();
+          if ((data.status || "unread") === "unread") count++;
+        });
+        setUnreadInquiriesCount(count);
+      },
+      (err) => {
+        console.warn("Could not listen to unread inquiries count:", err);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
   const [saveToast, setSaveToast] = useState("");
 
   // Universal Custom Confirmation Dialogue State
@@ -860,7 +883,12 @@ export default function AdminDashboard({
     { group: "OPERATIONS", items: [
       { id: "customers", label: "Customers", icon: UserRound },
       { id: "orders", label: "Customer Orders", icon: ShoppingBag },
-      { id: "inquiries", label: "Concierge Inquiries", icon: MessageSquare },
+      {
+        id: "inquiries",
+        label: "Concierge Inquiries",
+        icon: MessageSquare,
+        badge: unreadInquiriesCount > 0 ? unreadInquiriesCount : undefined,
+      },
     ]},
     { group: "INTEGRATIONS & SYSTEM", items: [
       { id: "security", label: "2FA & Security", icon: ShieldCheck },
@@ -3258,13 +3286,10 @@ export default function AdminDashboard({
 
           {/* ==================== 9. INQUIRIES ==================== */}
           {activeTab === "inquiries" && (
-            <div className="px-6 py-10 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-[#191a1e]/80 border border-white/10">
-              <MessageSquare className="w-12 h-12 text-amber-300/40 mx-auto mb-3" />
-              <h3 className="text-lg font-serif text-white mb-1">Bespoke Concierge Inbox</h3>
-              <p className="text-xs text-white/50 max-w-md mx-auto leading-relaxed">
-                Customer inquiries submitted from the Bespoke Consultation form are routed to <strong>mmufeed493@gmail.com</strong> via EmailJS.
-              </p>
-            </div>
+            <InquiriesManager
+              notify={notifyMessage}
+              requestConfirmation={requestConfirmation}
+            />
           )}
 
           {/* ==================== 10. 2FA & SECURITY ==================== */}

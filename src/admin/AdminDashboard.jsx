@@ -557,13 +557,25 @@ export default function AdminDashboard({
 
   const handleSaveContact = (e) => {
     if (e) e.preventDefault();
-    // Every atelier location needs a working map link so customers can navigate to it
-    const locs = contactForm.locations || [];
-    const badIdx = locs.findIndex((l) => !isValidMapUrl(l.mapUrl));
+    // Normalize and auto-format location map URLs
+    const rawLocs = contactForm.locations || [];
+    const normalizedLocs = rawLocs.map((l) => {
+      let mapUrl = (l.mapUrl || "").trim();
+      if (mapUrl && !/^https?:\/\//i.test(mapUrl)) {
+        mapUrl = "https://" + mapUrl;
+      }
+      // If no custom mapUrl was specified, auto-generate the direct address query
+      if (!mapUrl && l.address?.trim()) {
+        mapUrl = mapSearchUrl(l.address.trim());
+      }
+      return { ...l, mapUrl };
+    });
+
+    const badIdx = normalizedLocs.findIndex((l) => l.mapUrl && !isValidMapUrl(l.mapUrl));
     if (badIdx !== -1) {
       setLocationErrorIdx(badIdx);
       setSaveToast(
-        `Location #${badIdx + 1}${locs[badIdx].name ? ` (${locs[badIdx].name})` : ""} needs a valid Google Maps link before publishing.`
+        `Location #${badIdx + 1}${normalizedLocs[badIdx].name ? ` (${normalizedLocs[badIdx].name})` : ""} needs a valid Google Maps link.`
       );
       setTimeout(() => setSaveToast(""), 5000);
       document.getElementById(`loc-map-${badIdx}`)?.focus();
@@ -576,7 +588,8 @@ export default function AdminDashboard({
       confirmText: "Publish Live",
       type: "save",
       onConfirm: async () => {
-        await updateSection("contact", contactForm);
+        await updateSection("contact", { ...contactForm, locations: normalizedLocs });
+        setContactForm((prev) => ({ ...prev, locations: normalizedLocs }));
         notifySave("Contact & Atelier Details");
       },
     });
@@ -2597,28 +2610,29 @@ export default function AdminDashboard({
                           </div>
                         </div>
 
-                        {/* Map link (required) */}
+                        {/* Map link (optional if address is provided, auto-generates exact address pin) */}
                         {(() => {
-                          const url = (loc.mapUrl || "").trim();
+                          const raw = (loc.mapUrl || "").trim();
+                          const url = raw && !/^https?:\/\//i.test(raw) ? `https://${raw}` : raw;
                           const valid = isValidMapUrl(url);
-                          const showError = (url && !valid) || (!url && locationErrorIdx === idx);
-                          const searchQuery = [loc.name, loc.address].filter(Boolean).join(", ");
+                          const addressOnly = (loc.address || "").trim();
+                          const showError = (url && !valid) || (!url && !addressOnly && locationErrorIdx === idx);
                           return (
                             <div>
                               <div className="flex items-center justify-between gap-3 mb-1">
                                 <label htmlFor={`loc-map-${idx}`} className="block text-[10px] uppercase tracking-wider text-white/60 font-mono">
-                                  Google Maps Link <span className="text-amber-400">*</span>
+                                  Google Maps Link
                                 </label>
-                                {/* {searchQuery && (
+                                {addressOnly && (
                                   <a
-                                    href={mapSearchUrl(searchQuery)}
+                                    href={mapSearchUrl(addressOnly)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[10px] font-mono text-amber-300/80 hover:text-amber-200 underline underline-offset-2"
+                                    className="text-[10px] font-mono text-amber-300/80 hover:text-amber-200 underline underline-offset-2 flex items-center gap-1"
                                   >
-                                    Find this address on Google Maps ↗
+                                    Find address on Google Maps ↗
                                   </a>
-                                )} */}
+                                )}
                               </div>
                               <div className="flex flex-col sm:flex-row sm:items-stretch gap-2">
                                 <div className="relative flex-1 min-w-0">
@@ -2626,10 +2640,9 @@ export default function AdminDashboard({
                                   <input
                                     id={`loc-map-${idx}`}
                                     type="url"
-                                    required
                                     inputMode="url"
                                     value={loc.mapUrl || ""}
-                                    placeholder="https://maps.app.goo.gl/…"
+                                    placeholder="https://maps.app.goo.gl/… or leave empty for auto address pin"
                                     onChange={(e) => {
                                       handleUpdateLocation(idx, "mapUrl", e.target.value);
                                       if (locationErrorIdx === idx) setLocationErrorIdx(-1);
@@ -2641,17 +2654,17 @@ export default function AdminDashboard({
                                   />
                                 </div>
                                 <a
-                                  href={valid ? url : undefined}
+                                  href={valid ? url : addressOnly ? mapSearchUrl(addressOnly) : undefined}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-disabled={!valid}
-                                  onClick={(e) => !valid && e.preventDefault()}
+                                  aria-disabled={!valid && !addressOnly}
+                                  onClick={(e) => !valid && !addressOnly && e.preventDefault()}
                                   className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-0 rounded-lg border text-[11px] font-mono transition-colors ${
-                                    valid
+                                    valid || addressOnly
                                       ? "border-white/15 bg-white/5 hover:bg-white/10 text-white cursor-pointer"
                                       : "border-white/5 text-white/25 cursor-not-allowed"
                                   }`}
-                                  title={valid ? "Open the link to check it shows the right place" : "Paste a valid map link first"}
+                                  title={valid ? "Open the map link" : addressOnly ? "Open address on Google Maps" : "Enter an address or map link"}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                   <span>Test link</span>

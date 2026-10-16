@@ -26,7 +26,14 @@ export default function ContactForm() {
   }, [toast]);
 
   const handleChange = (e) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    if (name === "phone") {
+      // Allow only numbers and limit strictly to 10 digits
+      const digitsOnly = value.replace(/\D/g, "").slice(0, 10);
+      setFormData((prev) => ({ ...prev, phone: digitsOnly }));
+      return;
+    }
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const showToast = (type, message) => {
@@ -38,7 +45,29 @@ export default function ContactForm() {
 
     if (isSubmitting) return;
 
+    // Validate phone number: exactly 10 digits
+    const cleanedPhone = formData.phone.trim();
+    if (!/^\d{10}$/.test(cleanedPhone)) {
+      showToast(
+        "error",
+        "Please enter a valid 10-digit contact number (e.g. 9876543210)."
+      );
+      return;
+    }
+
+    // Validate email address: strict format
     const normalizedEmail = formData.email.trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+    const validTld = /\.[a-zA-Z]{2,}$/.test(normalizedEmail);
+
+    if (!emailRegex.test(normalizedEmail) || !validTld || normalizedEmail.includes("..")) {
+      showToast(
+        "error",
+        "Please enter a valid email address (e.g. alexander@domain.com)."
+      );
+      return;
+    }
+
     const today = new Date().toISOString().slice(0, 10);
     const storedRateLimit = JSON.parse(localStorage.getItem("email_sent_data") || "{}");
 
@@ -216,18 +245,26 @@ export default function ContactForm() {
 
             {/* Phone Number */}
             <div>
-              <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80 mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
-                Contact Number *
-              </label>
+              <div className="flex items-center justify-between mb-1.5 sm:mb-2 pl-0.5 sm:pl-0">
+                <label className="block text-[10.5px] sm:text-xs font-sans sm:font-cinzel font-semibold sm:font-normal uppercase tracking-[0.14em] sm:tracking-wider leading-snug text-atrab-gold/90 sm:text-atrab-gold/80">
+                  Contact Number *
+                </label>
+                <span className="text-[10px] font-mono text-atrab-gold/60">
+                  {formData.phone.length}/10 digits
+                </span>
+              </div>
               <input
                 type="tel"
                 name="phone"
                 required
-                pattern="[0-9+ ]{10,15}"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Please enter a 10-digit mobile number"
                 disabled={isSubmitting}
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="+91 98765 43210"
+                placeholder="e.g. 9876543210"
                 className="w-full h-12 sm:h-auto px-4 sm:py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm disabled:opacity-50"
               />
             </div>
@@ -242,10 +279,14 @@ export default function ContactForm() {
               type="email"
               name="email"
               required
+              autoComplete="email"
+              spellCheck={false}
+              pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+              title="Please enter a valid email address (e.g. name@domain.com)"
               disabled={isSubmitting}
               value={formData.email}
               onChange={handleChange}
-              placeholder="alexander@domain.com"
+              placeholder="e.g. alexander@domain.com"
               className="w-full h-12 sm:h-auto px-4 sm:py-3 rounded-xl bg-atrab-black/60 border border-atrab-gold/20 text-atrab-cream placeholder-atrab-cream/30 focus:border-atrab-gold focus:outline-none focus:ring-1 focus:ring-atrab-gold transition-all text-base sm:text-sm placeholder:text-[14px] sm:placeholder:text-sm disabled:opacity-50"
             />
           </div>

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Search, Sparkles, X, ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
+import CategoryRail from "./CategoryRail";
 import { PRODUCTS } from "../data/products";
 import { useSiteContent, getActiveProducts } from "../context/SiteContentContext";
 
@@ -11,6 +12,31 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
   const productsList = getActiveProducts(allProducts);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+
+  // Keep the search + filter bar exactly where it is on screen when the results change
+  // (the grid gets shorter/taller and the browser would otherwise shift the page).
+  const filterBarRef = useRef(null);
+  const pinnedTop = useRef(null);
+  const pinBar = () => {
+    const el = filterBarRef.current;
+    pinnedTop.current = el ? el.getBoundingClientRect().top : null;
+  };
+  const selectFilter = (id) => {
+    if (id === selectedFilter) return;
+    pinBar();
+    setSelectedFilter(id);
+  };
+  const changeSearch = (value) => {
+    pinBar();
+    setSearchTerm(value);
+  };
+  useLayoutEffect(() => {
+    const el = filterBarRef.current;
+    if (pinnedTop.current == null || !el) return;
+    const shift = el.getBoundingClientRect().top - pinnedTop.current;
+    pinnedTop.current = null;
+    if (Math.abs(shift) > 0.5) window.scrollBy({ top: shift, left: 0, behavior: "instant" });
+  }, [selectedFilter, searchTerm]);
 
   const configuredCategories = content?.categories || [
     "Floral Amber",
@@ -27,6 +53,13 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
       label: cat,
     })),
   ];
+
+  // How many flacons each family holds (shown in the "all families" list)
+  const inFamily = (item, id) =>
+    id === "all" ||
+    (item.category && item.category.toLowerCase() === id) ||
+    (item.family && item.family.toLowerCase().includes(id));
+  const familyCounts = Object.fromEntries(categories.map((c) => [c.id, productsList.filter((i) => inFamily(i, c.id)).length]));
 
   const filteredProducts = productsList.filter((item) => {
     const matchesSearch =
@@ -48,11 +81,13 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
     return true;
   });
 
+  const activeLabel = categories.find((c) => c.id === selectedFilter)?.label || "this family";
+
   // Display only first 4 products on the home screen
   const displayedProducts = filteredProducts.slice(0, 4);
 
   return (
-    <section id="products" className="relative py-16 sm:py-28 lg:py-36 px-4 sm:px-6 lg:px-8 xl:px-10 overflow-hidden">
+    <section id="products" style={{ overflowAnchor: "none" }} className="relative py-16 sm:py-28 lg:py-36 px-4 sm:px-6 lg:px-8 xl:px-10 overflow-hidden">
       
       {/* Background Lighting Highlight */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-[radial-gradient(ellipse_at_center,_rgba(245,158,11,0.05)_0%,_transparent_70%)] pointer-events-none" />
@@ -95,7 +130,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
         </div>
 
         {/* Live Search & Filter Bar */}
-        <div className="max-w-2xl mx-auto mb-8 sm:mb-16 flex flex-col gap-4 sm:gap-5">
+        <div ref={filterBarRef} className="max-w-2xl mx-auto mb-8 sm:mb-16 flex flex-col gap-4 sm:gap-5">
           {/* Search Box with Glassmorphism */}
           <div className="relative w-full">
             <div className="absolute inset-y-0 left-0 pl-4 sm:pl-5 flex items-center pointer-events-none text-white/40">
@@ -104,13 +139,13 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => changeSearch(e.target.value)}
               placeholder="Search by name or note…"
               className="w-full pl-11 sm:pl-12 pr-10 py-3 sm:py-4 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/15 focus:border-amber-300/80 text-white placeholder-white/35 text-xs sm:text-sm tracking-wide outline-none transition-all duration-300 focus:shadow-[0_0_25px_rgba(198,160,82,0.25)]"
             />
             {searchTerm && (
               <button
-                onClick={() => setSearchTerm("")}
+                onClick={() => changeSearch("")}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-white/40 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -119,21 +154,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
           </div>
 
           {/* Category Filter Pills */}
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center sm:justify-center sm:flex-wrap gap-2 pt-1 overflow-x-auto sm:overflow-visible no-scrollbar snap-x scroll-px-4 sm:scroll-px-0">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedFilter(cat.id)}
-                className={`shrink-0 snap-start whitespace-nowrap px-4 py-2 rounded-full text-xs tracking-wider transition-all duration-300 border cursor-pointer ${
-                  selectedFilter === cat.id
-                    ? "bg-white text-black border-white font-medium shadow-md"
-                    : "bg-white/[0.03] text-white/70 border-white/10 hover:border-white/30 hover:text-white"
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <CategoryRail categories={categories} counts={familyCounts} selected={selectedFilter} onSelect={selectFilter} />
         </div>
 
         {/* Product Cards Responsive Grid */}
@@ -150,10 +171,10 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
             </div>
 
             {/* More Products Button with Arrow */}
-            {filteredProducts.length > 4 && (
+            {filteredProducts.length > 0 && (
               <div className="mt-10 sm:mt-16 text-center flex flex-col items-center">
                 <button
-                  onClick={onViewAll}
+                  onClick={() => onViewAll?.(selectedFilter)}
                   className="group relative inline-flex items-center gap-3 px-8 sm:px-10 py-3.5 sm:py-4 rounded-full bg-white text-black font-semibold text-xs sm:text-sm tracking-[0.2em] uppercase overflow-hidden shadow-[0_10px_30px_rgba(255,255,255,0.15)] hover:shadow-[0_15px_40px_rgba(255,255,255,0.3)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                 >
                   <span className="relative z-10 flex items-center gap-2.5">
@@ -163,7 +184,9 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
                   <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-amber-200/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                 </button>
                 <p className="text-[11px] uppercase tracking-widest text-white/40 mt-3 font-sans">
-                  Showing 4 of {productsList.length} curated flacons
+                  {selectedFilter === "all"
+                    ? `Showing ${displayedProducts.length} of ${productsList.length} curated flacons`
+                    : `Showing ${displayedProducts.length} of ${filteredProducts.length} in ${activeLabel}`}
                 </p>
               </div>
             )}
@@ -175,6 +198,7 @@ export default function Products({ onOpenCheckout, onViewAll, onSelectProduct })
             </p>
             <button
               onClick={() => {
+                pinBar();
                 setSearchTerm("");
                 setSelectedFilter("all");
               }}

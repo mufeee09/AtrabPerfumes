@@ -104,13 +104,13 @@ export const DEFAULT_SITE_CONTENT = {
         id: "loc-1",
         name: "Mumbai Boutique",
         address: "11, Monalisa Building, Nahur Road, Mulund West, Mumbai 400080",
-        mapUrl: "",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=11%2C%20Monalisa%20Building%2C%20Nahur%20Road%2C%20Mulund%20West%2C%20Mumbai%20400080",
       },
       {
         id: "loc-2",
         name: "Melvisharam Boutique",
         address: "13, Kosa Street, Melvisharam, Ranipet District 632509",
-        mapUrl: "",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=13%2C%20Kosa%20Street%2C%20Melvisharam%2C%20Ranipet%20District%20632509",
       },
     ],
     email: "atrabaromatics00@gmail.com",
@@ -252,8 +252,13 @@ const MAP_HOSTS = [
 /** True when `url` is an http(s) link to a known maps service */
 export function isValidMapUrl(url) {
   if (!url || typeof url !== "string") return false;
+  let trimmed = url.trim();
+  if (!trimmed) return false;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    trimmed = "https://" + trimmed;
+  }
   try {
-    const u = new URL(url.trim());
+    const u = new URL(trimmed);
     if (u.protocol !== "https:" && u.protocol !== "http:") return false;
     const host = u.hostname.toLowerCase().replace(/^www\./, "");
     if (!MAP_HOSTS.some((re) => re.test(host))) return false;
@@ -272,9 +277,32 @@ export const mapSearchUrl = (query) =>
 /** The link a customer should open for a location (admin's pin, else an address search) */
 export function getLocationMapUrl(loc) {
   if (!loc) return "";
-  if (isValidMapUrl(loc.mapUrl)) return loc.mapUrl.trim();
-  const q = [loc.name, loc.address].filter(Boolean).join(", ");
-  return q ? mapSearchUrl(q) : "";
+
+  // 1. If admin provided a specific map link, open that exact link directly
+  const rawUrl = typeof loc.mapUrl === "string" ? loc.mapUrl.trim() : "";
+  if (rawUrl) {
+    const withProto = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+    if (isValidMapUrl(withProto)) return withProto;
+    try {
+      const u = new URL(withProto);
+      if (u.protocol === "http:" || u.protocol === "https:") {
+        return withProto;
+      }
+    } catch {
+      // invalid URL, continue to address search
+    }
+  }
+
+  // 2. Fallback: Search ONLY by the exact street address.
+  // CRITICAL: DO NOT include loc.name (e.g. "Mumbai Boutique"), because Google Maps
+  // tries to search for a business with that name and fails, forcing the user to search from scratch!
+  const addressQuery = typeof loc.address === "string" ? loc.address.trim() : "";
+  if (addressQuery) {
+    return mapSearchUrl(addressQuery);
+  }
+
+  const nameQuery = typeof loc.name === "string" ? loc.name.trim() : "";
+  return nameQuery ? mapSearchUrl(nameQuery) : "";
 }
 
 /* ------------------------------------------------------------------

@@ -167,7 +167,10 @@ function AppContent() {
   }, [loading, currentView]);
 
   // Navigation handlers
-  const handleViewAllProducts = () => {
+  // Category chosen on the home collection, carried into "All products" (More Products button)
+  const [allProductsFilter, setAllProductsFilter] = useState("all");
+  const handleViewAllProducts = (filter) => {
+    if (typeof filter === "string") setAllProductsFilter(filter);
     setPreviousView("home");
     window.history.pushState({ page: "all-products" }, "", "#all-products");
     setCurrentView("all-products");
@@ -419,6 +422,7 @@ function AppContent() {
 
         {currentView === "all-products" && (
           <AllProducts
+            initialFilter={allProductsFilter}
             onBack={handleBackToCollection}
             onSelectProduct={handleSelectProduct}
             onOpenCart={handleOpenCart}

@@ -2,13 +2,14 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Search, Sparkles, X, Compass, ShoppingBag } from "lucide-react";
 import ProductCard from "./ProductCard";
+import CategoryRail from "./CategoryRail";
 import Footer from "./Footer";
 import { PRODUCTS } from "../data/products";
 import { useCart } from "../context/CartContext";
 import { useSiteContent, getActiveProducts } from "../context/SiteContentContext";
 import { CLOUDINARY_DEFAULT_LOGO } from "../utils/cloudinary";
 
-export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
+export default function AllProducts({ onBack, onSelectProduct, onOpenCart, initialFilter = "all" }) {
   const { cartCount } = useCart();
   const { content, productsList: allProducts = PRODUCTS } = useSiteContent();
   const logo = (content?.header?.logo && content?.header?.logo !== "/logos/logo.png")
@@ -18,7 +19,7 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
   // Inactive flacons (switched off in the admin) are hidden from customers
   const productsList = getActiveProducts(allProducts);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("all");
+  const [selectedFilter, setSelectedFilter] = useState(initialFilter || "all");
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -39,6 +40,13 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
       label: cat,
     })),
   ];
+
+  // How many flacons each family holds (shown in the "all families" list)
+  const inFamily = (item, id) =>
+    id === "all" ||
+    (item.category && item.category.toLowerCase() === id) ||
+    (item.family && item.family.toLowerCase().includes(id));
+  const familyCounts = Object.fromEntries(categories.map((c) => [c.id, productsList.filter((i) => inFamily(i, c.id)).length]));
 
   const filteredProducts = productsList.filter((item) => {
     const matchesSearch =
@@ -173,21 +181,7 @@ export default function AllProducts({ onBack, onSelectProduct, onOpenCart }) {
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 pt-1">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedFilter(cat.id)}
-                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs tracking-wider transition-all duration-300 border cursor-pointer ${
-                  selectedFilter === cat.id
-                    ? "bg-white text-black border-white font-medium shadow-md"
-                    : "bg-white/[0.03] text-white/70 border-white/10 hover:border-white/30 hover:text-white"
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <CategoryRail categories={categories} counts={familyCounts} selected={selectedFilter} onSelect={setSelectedFilter} />
         </div>
 
         {/* All Products Grid */}

@@ -197,6 +197,8 @@ export async function customerAuthInfo(uids) {
 
 export const updateCustomer = (uid, { name, phone }) => customersApi({ action: "update", uid, name, phone });
 export const setCustomerActive = (uid, active) => customersApi({ action: active ? "reactivate" : "deactivate", uid });
+/** SuperAdmin only. Updates sign-in email in Firebase Auth and Firestore */
+export const updateCustomerEmail = (uid, newEmail) => customersApi({ action: "change-email", uid, newEmail });
 /** SuperAdmin only. Returns { result: "deleted" | "anonymized" | "already-deleted" } */
 export const deleteCustomer = (uid, confirmEmail) => customersApi({ action: "delete", uid, confirmEmail });
 export const sendCustomerPasswordEmail = (email) => sendPasswordResetEmail(auth, email);

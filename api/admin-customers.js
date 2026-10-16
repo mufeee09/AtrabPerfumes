@@ -19,6 +19,7 @@ import { applyCors, fail, readBody, requireAdmin, ApiError } from "./_lib/guard.
 const UID_RE = /^[A-Za-z0-9]{10,128}$/;
 const NAME_RE = /^[\p{L}][\p{L} .'-]{1,79}$/u;
 const PHONE_RE = /^[6-9][0-9]{9}$/;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export default async function handler(req, res) {
   try {
@@ -37,10 +38,10 @@ export default async function handler(req, res) {
 
     const body = readBody(req);
     const action = String(body.action || "");
-    const handlers = { "auth-info": authInfo, update, deactivate, reactivate, delete: remove };
+    const handlers = { "auth-info": authInfo, update, deactivate, reactivate, delete: remove, "change-email": changeEmail };
     if (!handlers[action]) return fail(res, 400, "invalid-argument", "Unknown action.");
 
-    const caller = await requireAdmin(req, admin, { superOnly: action === "delete" });
+    const caller = await requireAdmin(req, admin, { superOnly: action === "delete" || action === "change-email" });
     const result = await handlers[action](admin, caller, body);
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
@@ -120,6 +121,55 @@ async function update({ db, auth, FieldValue }, caller, { uid, name, phone }) {
   if (changed.includes("name")) await auth.updateUser(uid, { displayName: cleanName }).catch(ignoreNotFound);
   await audit({ db, FieldValue }, caller, uid, "profile-update", { fields: changed });
   return { changed };
+}
+
+async function changeEmail({ db, auth, FieldValue }, caller, { uid, newEmail }) {
+  requireUid(uid);
+  const cleanEmail = String(newEmail || "").trim().toLowerCase();
+  if (!cleanEmail || !EMAIL_RE.test(cleanEmail) || cleanEmail.length > 254) {
+    throw new ApiError(400, "invalid-argument", "Enter a valid email address.");
+  }
+
+  const { ref, data } = await loadCustomer(db, uid);
+  if (data.status === "deleted") throw new ApiError(400, "failed-precondition", "This customer was deleted.");
+  const oldEmail = String(data.email || "").trim().toLowerCase();
+  if (cleanEmail === oldEmail) {
+    throw new ApiError(400, "invalid-argument", "New email must be different from the current email.");
+  }
+
+  // 1. Update Firebase Authentication login
+  try {
+    await auth.updateUser(uid, {
+      email: cleanEmail,
+      emailVerified: false,
+    });
+  } catch (err) {
+    if (err?.code === "auth/email-already-exists" || err?.code === "auth/email-already-in-use") {
+      throw new ApiError(409, "email-already-in-use", "An account with this email already exists.");
+    }
+    if (err?.code === "auth/invalid-email") {
+      throw new ApiError(400, "invalid-argument", "Enter a valid email address.");
+    }
+    throw err;
+  }
+
+  // 2. Revoke refresh tokens so any current sessions on the old email are ended
+  await auth.revokeRefreshTokens(uid).catch(ignoreNotFound);
+
+  // 3. Update Firestore customers/{uid} profile
+  await ref.update({
+    email: cleanEmail,
+    emailVerified: false,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  // 4. Record audit log
+  await audit({ db, FieldValue }, caller, uid, "change-email", {
+    oldEmail,
+    newEmail: cleanEmail,
+  });
+
+  return { email: cleanEmail };
 }
 
 async function deactivate({ db, auth, FieldValue }, caller, { uid }) {

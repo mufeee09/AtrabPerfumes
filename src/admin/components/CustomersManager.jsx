@@ -38,6 +38,7 @@ import {
   customerAuthInfo,
   updateCustomer,
   setCustomerActive,
+  updateCustomerEmail,
   deleteCustomer,
   sendCustomerPasswordEmail,
   friendlyAuthError,
@@ -99,6 +100,7 @@ const initials = (c) => {
 
 const AUDIT_LABELS = {
   "profile-update": "Profile edited",
+  "change-email": "Sign-in email changed",
   deactivate: "Account deactivated",
   reactivate: "Account reactivated",
   anonymize: "Account deleted (orders kept, personal data removed)",
@@ -210,6 +212,114 @@ const InfoRow = ({ icon: Icon, label, children }) => (
 );
 
 /* ================================================================== */
+/*  Change Email (SuperAdmin)                                          */
+/* ================================================================== */
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+function ChangeCustomerEmailModal({ customer, onClose, onEmailChanged, notify }) {
+  const [newEmail, setNewEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setNewEmail("");
+    setError("");
+    setBusy(false);
+  }, [customer?.uid]);
+
+  if (!customer) return <Modal open={false} onClose={onClose} title="" />;
+
+  const clean = newEmail.trim().toLowerCase();
+  const current = String(customer.email || "").trim().toLowerCase();
+  const isValid = EMAIL_RE.test(clean) && clean !== current;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!isValid || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await updateCustomerEmail(customer.uid, clean);
+      notify(`Customer sign-in email updated to ${clean}.`);
+      onEmailChanged(customer.uid, clean);
+      onClose();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={Boolean(customer)}
+      onClose={onClose}
+      busy={busy}
+      icon={Mail}
+      title="Change customer sign-in email"
+      subtitle={customer.name ? `${customer.name} (${customer.email})` : customer.email}
+    >
+      <form onSubmit={submit} className="space-y-5">
+        <Notice tone="warn">
+          <strong>Important security note:</strong> Changing their email will update their sign-in credentials in both Authentication and their profile. Their active sessions will be revoked and they must use this new email to log in.
+        </Notice>
+
+        <div>
+          <label className={labelCls}>Current email</label>
+          <input
+            type="email"
+            readOnly
+            disabled
+            value={customer.email || ""}
+            className={`${inputCls} opacity-60 cursor-not-allowed`}
+          />
+        </div>
+
+        <div>
+          <label className={labelCls} htmlFor="new-customer-email">
+            New sign-in email address
+          </label>
+          <input
+            id="new-customer-email"
+            type="email"
+            className={inputCls}
+            value={newEmail}
+            onChange={(e) => {
+              setNewEmail(e.target.value);
+              if (error) setError("");
+            }}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="customer@example.com"
+            autoFocus
+          />
+          {clean && clean === current && (
+            <p className="mt-1.5 text-[11px] text-amber-300">New email must be different from current email.</p>
+          )}
+        </div>
+
+        <ErrorLine>{error}</ErrorLine>
+
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
+          <button type="button" onClick={onClose} disabled={busy} className={`${ghostBtn} h-10 justify-center`}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={!isValid || busy}
+            className="h-10 px-5 rounded-lg bg-amber-400 text-black hover:bg-amber-300 disabled:bg-white/10 disabled:text-white/35 text-[11px] font-mono font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {busy ? "Updating…" : "Update email"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ================================================================== */
 /*  Delete (SuperAdmin) — type the email to confirm                    */
 /* ================================================================== */
 function DeleteCustomerModal({ customer, orderCount, onClose, onDeleted, notify }) {
@@ -296,7 +406,7 @@ function DeleteCustomerModal({ customer, orderCount, onClose, onDeleted, notify 
 /* ================================================================== */
 /*  Customer detail drawer                                             */
 /* ================================================================== */
-function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, onToggleActive, onAskDelete, onSaved, notify, apiError, layout = "drawer" }) {
+function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, onToggleActive, onAskChangeEmail, onAskDelete, onSaved, notify, apiError, layout = "drawer" }) {
   const isPage = layout === "page";
   const [form, setForm] = useState({ name: "", phone: "" });
   const [errors, setErrors] = useState({});
@@ -336,7 +446,7 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
     return () => {
       cancelled = true;
     };
-  }, [uid, auditKey]);
+  }, [uid, auditKey, customer?.email]);
 
   useEffect(() => {
     if (!customer) return;
@@ -511,7 +621,11 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                       />
                       {errors.phone && <p className="mt-1.5 text-[11px] text-red-300">{errors.phone}</p>}
                     </div>
-                    <p className="text-[11px] text-white/35 leading-relaxed">Email can't be changed here — it's their sign-in address.</p>
+                    <p className="text-[11px] text-white/35 leading-relaxed">
+                      {isSuperAdmin
+                        ? "Email can't be changed here — use “Sign-in email” under Account below to update it."
+                        : "Email can't be changed here — it's their sign-in address."}
+                    </p>
                     <ErrorLine>{saveError}</ErrorLine>
                     <div className="flex justify-end gap-2">
                       {dirty && (
@@ -589,6 +703,7 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                         <p className="text-[12px] text-white/85">
                           {AUDIT_LABELS[a.action] || a.action}
                           {a.action === "profile-update" && a.meta?.fields?.length ? ` · ${a.meta.fields.join(" & ")}` : ""}
+                          {a.action === "change-email" && a.meta?.newEmail ? ` · to ${a.meta.newEmail}` : ""}
                         </p>
                         <p className="text-[10px] font-mono text-white/35 mt-0.5">
                           {fmtDateTime(a.at)} · {a.adminEmail || "admin"}
@@ -650,6 +765,25 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                         {resetBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5 text-amber-300/90" />}
                         Send link
                       </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 p-4">
+                      <div className="min-w-0">
+                        <p className="text-[13px] text-white">Sign-in email</p>
+                        <p className="text-[11px] text-white/40 mt-0.5 leading-relaxed truncate">{c.email}</p>
+                      </div>
+                      {isSuperAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => onAskChangeEmail(c)}
+                          disabled={!active}
+                          className={`${ghostBtn} shrink-0 disabled:opacity-40 disabled:cursor-not-allowed`}
+                        >
+                          <Mail className="w-3.5 h-3.5 text-amber-300/90" />
+                          Change email
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-mono text-white/30 shrink-0">SuperAdmin only</span>
+                      )}
                     </div>
                     {isSuperAdmin && (
                       <div className="flex items-center justify-between gap-4 p-4 bg-red-500/[0.03]">
@@ -791,7 +925,11 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                       />
                       {errors.phone && <p className="mt-1.5 text-[11px] text-red-300">{errors.phone}</p>}
                     </div>
-                    <p className="text-[11px] text-white/35 leading-relaxed">Email can't be changed here — it's their sign-in address.</p>
+                    <p className="text-[11px] text-white/35 leading-relaxed">
+                      {isSuperAdmin
+                        ? "Email can't be changed here — use “Sign-in email” under Account below to update it."
+                        : "Email can't be changed here — it's their sign-in address."}
+                    </p>
                     <ErrorLine>{saveError}</ErrorLine>
                     <div className="flex justify-end gap-2">
                       {dirty && (
@@ -842,6 +980,25 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                         {resetBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5 text-amber-300/90" />}
                         Send link
                       </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 p-4">
+                      <div className="min-w-0">
+                        <p className="text-[13px] text-white">Sign-in email</p>
+                        <p className="text-[11px] text-white/40 mt-0.5 leading-relaxed truncate">{c.email}</p>
+                      </div>
+                      {isSuperAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => onAskChangeEmail(c)}
+                          disabled={!active}
+                          className={`${ghostBtn} shrink-0 disabled:opacity-40 disabled:cursor-not-allowed`}
+                        >
+                          <Mail className="w-3.5 h-3.5 text-amber-300/90" />
+                          Change email
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-mono text-white/30 shrink-0">SuperAdmin only</span>
+                      )}
                     </div>
                     {isSuperAdmin && (
                       <div className="flex items-center justify-between gap-4 p-4 bg-red-500/[0.03]">
@@ -918,6 +1075,7 @@ function CustomerDrawer({ customer, login, orders, isSuperAdmin, busy, onClose, 
                         <p className="text-[12px] text-white/85">
                           {AUDIT_LABELS[a.action] || a.action}
                           {a.action === "profile-update" && a.meta?.fields?.length ? ` · ${a.meta.fields.join(" & ")}` : ""}
+                          {a.action === "change-email" && a.meta?.newEmail ? ` · to ${a.meta.newEmail}` : ""}
                         </p>
                         <p className="text-[10px] font-mono text-white/35 mt-0.5">
                           {fmtDateTime(a.at)} · {a.adminEmail || "admin"}
@@ -982,6 +1140,7 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
   const [page, setPage] = useState(1);
   const [openUid, setOpenUid] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [emailTarget, setEmailTarget] = useState(null);
   const [busyUid, setBusyUid] = useState(null);
 
   const load = useCallback(async () => {
@@ -1161,7 +1320,7 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
     { label: "Inactive", value: stats.inactive, icon: UserX, tone: stats.inactive ? "text-red-300" : "text-white/40" },
     { label: "Verified", value: stats.verified, icon: MailCheck, tone: "text-amber-200", sub: stats.total ? `${Math.round((stats.verified / stats.total) * 100)}%` : "" },
   ];
-  const COLS = "lg:grid-cols-[minmax(0,1.6fr)_120px_96px_70px_110px_110px_36px]";
+  const COLS = "lg:grid-cols-[minmax(0,1.6fr)_120px_120px_70px_110px_110px_36px]";
 
   const detailProps = {
     login: openCustomer ? logins[openCustomer.uid] : null,
@@ -1171,6 +1330,7 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
     apiError,
     onClose: () => setOpenUid(null),
     onToggleActive: toggleActive,
+    onAskChangeEmail: (c) => setEmailTarget(c),
     onAskDelete: (c) => setDeleteTarget(c),
     onSaved: patchLocal,
     notify,
@@ -1184,12 +1344,24 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
       notify={notify}
     />
   );
+  const emailModal = (
+    <ChangeCustomerEmailModal
+      customer={emailTarget}
+      onClose={() => setEmailTarget(null)}
+      onEmailChanged={(uid, newEmail) => {
+        patchLocal(uid, { email: newEmail, emailVerified: false });
+        setLogins((l) => (l[uid] ? { ...l, [uid]: { ...l[uid], emailVerified: false } } : l));
+      }}
+      notify={notify}
+    />
+  );
 
   if (showPage) {
     return (
       <>
         <CustomerDrawer layout="page" customer={openCustomer} {...detailProps} />
         {deleteModal}
+        {emailModal}
       </>
     );
   }
@@ -1344,13 +1516,97 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
             {pageItems.map((c) => {
               const login = logins[c.uid];
               const deleted = c.status === "deleted";
+              const active = c.status !== "inactive" && !deleted;
               const count = ordersByUid[c.uid]?.length || 0;
+              const lastSignIn = deleted ? "—" : login ? (login.missing ? "No login" : timeAgo(login.lastSignInTime)) : "—";
+              const open = () => openDetails(c.uid);
+              const onRowKey = (e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  open();
+                }
+              };
+              // Status control: switch for live accounts, plain badge for deleted ones.
+              // Clicks on it never open the customer details.
+              const statusControl = deleted ? (
+                <StatusBadge status={c.status} />
+              ) : (
+                <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="inline-flex">
+                  <ActiveSwitch
+                    active={active}
+                    busy={busyUid === c.uid}
+                    onToggle={() => toggleActive(c)}
+                    label={`${active ? "Deactivate" : "Reactivate"} ${c.email}`}
+                  />
+                </span>
+              );
               return (
                 <li key={c.uid}>
-                  <button
-                    type="button"
-                    onClick={() => openDetails(c.uid)}
-                    className={`group w-full text-left px-4 sm:px-6 py-4 grid grid-cols-[minmax(0,1fr)_auto] ${COLS} gap-x-3 gap-y-2.5 lg:gap-4 items-center cursor-pointer transition-colors hover:bg-white/[0.02] focus-visible:bg-white/[0.03] outline-none`}
+                  {/* ---------- Mobile / tablet card ---------- */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={open}
+                    onKeyDown={onRowKey}
+                    className="lg:hidden w-full text-left px-4 sm:px-6 py-5 cursor-pointer transition-colors hover:bg-white/[0.02] focus-visible:bg-white/[0.03] outline-none"
+                  >
+                    {/* Identity */}
+                    <div className={`flex items-center gap-3.5 min-w-0 ${deleted ? "opacity-60" : ""}`}>
+                      <Avatar c={c} />
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[15px] text-white truncate">{c.name || "Unnamed customer"}</span>
+                        <span className="block text-[11px] font-mono text-white/50 truncate mt-0.5">{c.email || "Personal data removed"}</span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-white/25 shrink-0" />
+                    </div>
+
+                    {/* Details */}
+                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3.5">
+                      <div className="min-w-0">
+                        <dt className="flex items-center gap-1.5 text-[9.5px] font-mono uppercase tracking-[0.16em] text-white/35">
+                          <Phone className="w-3 h-3" /> Mobile
+                        </dt>
+                        <dd className="mt-1 text-[12px] font-mono text-white/80 truncate">{c.phone ? fmtPhone(c.phone) : "—"}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="flex items-center gap-1.5 text-[9.5px] font-mono uppercase tracking-[0.16em] text-white/35">
+                          <ShoppingBag className="w-3 h-3" /> Orders
+                        </dt>
+                        <dd className="mt-1 text-[12px] font-mono text-white/80">
+                          {count} order{count === 1 ? "" : "s"}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="flex items-center gap-1.5 text-[9.5px] font-mono uppercase tracking-[0.16em] text-white/35">
+                          <CalendarDays className="w-3 h-3" /> Joined
+                        </dt>
+                        <dd className="mt-1 text-[12px] font-mono text-white/80 truncate">{fmtDate(c.createdAt)}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="flex items-center gap-1.5 text-[9.5px] font-mono uppercase tracking-[0.16em] text-white/35">
+                          <Clock className="w-3 h-3" /> Last sign-in
+                        </dt>
+                        <dd className="mt-1 text-[12px] font-mono text-white/80 truncate" title={login?.lastSignInTime ? fmtDateTime(login.lastSignInTime) : ""}>
+                          {lastSignIn}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {/* Verification + status */}
+                    <div className="mt-3.5 flex items-center justify-between gap-3">
+                      {deleted ? <span /> : <VerifiedBadge verified={isVerified(c)} />}
+                      {statusControl}
+                    </div>
+                  </div>
+
+                  {/* ---------- Desktop row ---------- */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={open}
+                    onKeyDown={onRowKey}
+                    className={`group hidden lg:grid ${COLS} gap-4 items-center w-full text-left px-6 py-4 cursor-pointer transition-colors hover:bg-white/[0.02] focus-visible:bg-white/[0.03] outline-none`}
                   >
                     {/* Identity */}
                     <div className={`flex items-center gap-3.5 min-w-0 ${deleted ? "opacity-60" : ""}`}>
@@ -1358,47 +1614,20 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-sm text-white truncate">{c.name || "Unnamed customer"}</span>
-                          {!deleted && <span className="hidden sm:inline-flex lg:hidden xl:inline-flex"><VerifiedBadge verified={isVerified(c)} compact /></span>}
+                          {!deleted && <span className="hidden xl:inline-flex"><VerifiedBadge verified={isVerified(c)} compact /></span>}
                         </div>
                         <span className="block text-[11px] font-mono text-white/50 truncate">{c.email || "Personal data removed"}</span>
                       </div>
                     </div>
-
-                    {/* Mobile: status at the right of identity */}
-                    <div className="lg:hidden justify-self-end">
-                      <StatusBadge status={c.status} />
-                    </div>
-
-                    {/* Mobile meta line / desktop columns */}
-                    <div className="col-span-2 lg:col-span-1 flex flex-wrap items-center gap-x-4 gap-y-1 pl-[58px] lg:pl-0 text-[11px] font-mono text-white/45 lg:contents">
-                      <span className="lg:text-white/70 whitespace-nowrap">
-                        <Phone className="w-3 h-3 inline -mt-0.5 mr-1 lg:hidden text-white/30" />
-                        {c.phone ? fmtPhone(c.phone) : "—"}
-                      </span>
-                      <span className="hidden lg:block">
-                        <StatusBadge status={c.status} />
-                      </span>
-                      <span className="lg:text-white/70 whitespace-nowrap">
-                        <ShoppingBag className="w-3 h-3 inline -mt-0.5 mr-1 lg:hidden text-white/30" />
-                        {count}
-                        <span className="lg:hidden"> order{count === 1 ? "" : "s"}</span>
-                      </span>
-                      <span className="whitespace-nowrap">
-                        <span className="lg:hidden text-white/25">Joined </span>
-                        {fmtDate(c.createdAt)}
-                      </span>
-                      <span className="hidden lg:block whitespace-nowrap" title={login?.lastSignInTime ? fmtDateTime(login.lastSignInTime) : ""}>
-                        {deleted ? "—" : login ? (login.missing ? "No login" : timeAgo(login.lastSignInTime)) : "—"}
-                      </span>
-                      {!deleted && (
-                        <span className="sm:hidden">
-                          <VerifiedBadge verified={isVerified(c)} />
-                        </span>
-                      )}
-                    </div>
-
-                    <ChevronRight className="hidden lg:block w-4 h-4 text-white/25 group-hover:text-white/70 justify-self-end transition-colors" />
-                  </button>
+                    <span className="text-[11px] font-mono text-white/70 whitespace-nowrap">{c.phone ? fmtPhone(c.phone) : "—"}</span>
+                    <div>{statusControl}</div>
+                    <span className="text-[11px] font-mono text-white/70 whitespace-nowrap">{count}</span>
+                    <span className="text-[11px] font-mono text-white/45 whitespace-nowrap">{fmtDate(c.createdAt)}</span>
+                    <span className="text-[11px] font-mono text-white/45 whitespace-nowrap" title={login?.lastSignInTime ? fmtDateTime(login.lastSignInTime) : ""}>
+                      {lastSignIn}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-white/70 justify-self-end transition-colors" />
+                  </div>
                 </li>
               );
             })}
@@ -1440,6 +1669,7 @@ export default function CustomersManager({ isSuperAdmin, requestConfirmation, no
 
       <CustomerDrawer customer={isDesktop ? null : openCustomer} {...detailProps} />
       {deleteModal}
+      {emailModal}
     </div>
   );
 }

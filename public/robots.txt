@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /secure/
+Disallow: /api/
+
+Sitemap: https://atrabaromatics.vercel.app/sitemap.xml
